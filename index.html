@@ -7,18 +7,18 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="Jeebolin">
-    <title>Jeebolin — Mémo Scan & Réserve</title>
-    
+    <title>Jeebolin v3 — Mémo Scan & Réserve</title>
+
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    
-    <!-- Polices Inter & JetBrains Mono pour la lisibilité parfaite des chiffres EAN -->
+
+    <!-- Polices Inter & JetBrains Mono -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
-    
-    <!-- Fallback ZXing pour Safari iOS (quand BarcodeDetector natif n'est pas disponible) -->
-    <script src="https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js" defer></script>
+
+    <!-- Librairie ZXing chargée en asynchrone non-bloquant (fallback si BarcodeDetector natif absent) -->
+    <script src="https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js" async></script>
 
     <script>
         tailwind.config = {
@@ -34,17 +34,16 @@
                     },
                     keyframes: {
                         flashCyan: {
-                            '0%': { backgroundColor: 'rgba(34, 211, 238, 0.3)', transform: 'scale(1.01)' },
+                            '0%': { backgroundColor: 'rgba(34, 211, 238, 0.32)', transform: 'scale(1.01)' },
                             '100%': { backgroundColor: 'rgba(15, 23, 42, 0.95)', transform: 'scale(1)' },
                         }
                     }
                 }
             }
-        }
+        };
     </script>
 
     <style>
-        /* Optimisation tactile et suppression du rebond de scroll */
         body {
             background-color: #020617;
             color: #f8fafc;
@@ -52,10 +51,9 @@
             overscroll-behavior-y: none;
         }
 
-        /* Viseur vidéo natif fluide sur iOS Safari et Android */
         #scanner-video {
             width: 100%;
-            height: 230px;
+            height: 240px;
             object-fit: cover;
             border-radius: 0.875rem;
             background: #020617;
@@ -65,11 +63,24 @@
 </head>
 <body class="min-h-screen flex flex-col bg-slate-950 text-slate-100 font-sans selection:bg-cyan-500 selection:text-slate-950">
 
+    <!-- ==================== BANDEAU D'ERREUR GLOBAL (JAMAIS DE SILENCE) ==================== -->
+    <div id="global-js-error" class="hidden sticky top-0 z-50 bg-rose-600 text-white px-4 py-2.5 text-xs font-medium shadow-lg">
+        <div class="max-w-lg mx-auto flex items-start justify-between gap-2">
+            <div>
+                <strong class="font-extrabold uppercase tracking-wider block">Erreur détectée :</strong>
+                <span id="global-js-error-text" class="font-mono break-all"></span>
+            </div>
+            <button type="button" onclick="document.getElementById('global-js-error').classList.add('hidden')" class="px-2 py-1 bg-rose-800 rounded-lg font-bold shrink-0">
+                OK
+            </button>
+        </div>
+    </div>
+
     <!-- ==================== HEADER STICKY UNIFIÉ ==================== -->
-    <header class="sticky top-0 z-30 bg-slate-950/90 backdrop-blur-md border-b border-slate-800/80 px-4 py-3">
+    <header class="sticky top-0 z-30 bg-slate-950/95 backdrop-blur-md border-b border-slate-800/80 px-4 py-3">
         <div class="max-w-lg mx-auto flex flex-col gap-2.5">
             <div class="flex items-center justify-between gap-2">
-                <!-- Identité Jeebolin -->
+                <!-- Identité Jeebolin + Badge v3 -->
                 <div class="flex items-center gap-2.5">
                     <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-400 to-blue-600 flex items-center justify-center shadow-lg shadow-cyan-500/20 shrink-0">
                         <svg class="w-5 h-5 text-slate-950" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
@@ -77,7 +88,10 @@
                         </svg>
                     </div>
                     <div>
-                        <h1 class="text-lg font-extrabold tracking-tight text-white leading-none">Jeebolin</h1>
+                        <div class="flex items-center gap-1.5">
+                            <h1 class="text-lg font-extrabold tracking-tight text-white leading-none">Jeebolin</h1>
+                            <span class="px-1.5 py-0.5 rounded-md bg-cyan-500/20 border border-cyan-400/40 text-cyan-300 font-mono text-[10px] font-extrabold leading-none">v3</span>
+                        </div>
                         <span class="text-[11px] font-medium text-slate-400">Mémo Réserve</span>
                     </div>
                 </div>
@@ -89,7 +103,7 @@
                         <span class="text-[11px] font-medium text-slate-300">récupérés</span>
                     </div>
 
-                    <button id="btn-header-clear" onclick="openModal('modal-clear')" disabled class="px-3 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 disabled:opacity-35 disabled:pointer-events-none border border-rose-500/30 text-rose-400 font-bold text-xs flex items-center gap-1.5 active:scale-95 transition">
+                    <button type="button" id="btn-header-clear" onclick="openModal('modal-clear')" disabled class="px-3 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 disabled:opacity-35 disabled:pointer-events-none border border-rose-500/30 text-rose-400 font-bold text-xs flex items-center gap-1.5 active:scale-95 transition">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
                         </svg>
@@ -107,49 +121,52 @@
     </header>
 
     <!-- ==================== CONTENU PRINCIPAL ==================== -->
-    <main class="flex-1 w-full max-w-lg mx-auto px-4 pt-4 pb-20 flex flex-col gap-4">
+    <main class="flex-1 w-full max-w-lg mx-auto px-4 pt-4 pb-24 flex flex-col gap-4">
 
-        <!-- SECTION 1 : SCANNER CAMÉRA DÉPLIABLE + SAISIE RAPIDE -->
+        <!-- SECTION 1 : DOUBLE SCANNER (DIRECT + PHOTO MACRO iOS) & SAISIE RAPIDE -->
         <section class="flex flex-col gap-3">
-            <!-- Carte Scanner Caméra -->
-            <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3 shadow-xl">
-                <div class="flex items-center gap-2">
-                    <button id="btn-toggle-scanner" onclick="toggleScanner()" class="flex-1 py-3.5 px-4 rounded-xl font-bold text-sm flex items-center justify-center gap-2.5 bg-gradient-to-r from-cyan-400 to-cyan-500 text-slate-950 shadow-lg shadow-cyan-500/20 active:scale-[0.98] transition">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3 shadow-xl flex flex-col gap-2.5">
+                <!-- Deux boutons côte à côte garantis fonctionnels sur iPhone -->
+                <div class="grid grid-cols-2 gap-2">
+                    <!-- Bouton 1 : Caméra en direct -->
+                    <button type="button" id="btn-toggle-scanner" onclick="toggleScanner()" class="py-3.5 px-3 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 bg-gradient-to-r from-cyan-400 to-cyan-500 text-slate-950 shadow-lg shadow-cyan-500/20 active:scale-[0.98] transition">
+                        <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                        </svg>
+                        <span id="scanner-btn-text" class="truncate">Scanner en direct</span>
+                    </button>
+
+                    <!-- Bouton 2 : Photo native iOS (contourne toutes restrictions Safari/PWA + autofocus macro) -->
+                    <label id="label-photo-scan" for="photo-barcode-input" class="cursor-pointer py-3.5 px-3 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 bg-slate-800 hover:bg-slate-750 border border-slate-700 text-cyan-300 shadow-md active:scale-[0.98] transition select-none">
+                        <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
                             <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
                         </svg>
-                        <span id="scanner-btn-text">Scanner un code-barres</span>
-                    </button>
-
-                    <!-- Bouton Torche (affiché uniquement si supporté par la caméra active) -->
-                    <button id="btn-torch" onclick="toggleTorch()" aria-label="Torche" class="hidden p-3.5 rounded-xl bg-slate-800 border border-slate-700 text-slate-300 hover:text-amber-300 active:scale-95 transition">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
-                        </svg>
-                    </button>
+                        <span id="photo-btn-text" class="truncate">Photo code-barres</span>
+                    </label>
+                    <input type="file" id="photo-barcode-input" accept="image/*" capture="environment" class="hidden" onchange="handlePhotoCapture(event)">
                 </div>
 
-                <!-- Zone d'affichage vidéo -->
-                <div id="scanner-wrapper" class="hidden mt-3 relative">
+                <!-- Zone vidéo caméra en direct -->
+                <div id="scanner-wrapper" class="hidden relative">
                     <div class="relative rounded-2xl overflow-hidden bg-slate-950 border border-slate-800">
                         <video id="scanner-video" playsinline webkit-playsinline muted autoplay></video>
-                        <!-- Cadre de visée visuel -->
+                        <!-- Cadre de visée -->
                         <div class="pointer-events-none absolute inset-0 flex items-center justify-center">
-                            <div class="w-64 h-28 border-2 border-cyan-400/80 rounded-xl shadow-[0_0_0_9999px_rgba(2,6,23,0.45)] relative">
-                                <div class="absolute inset-x-3 top-1/2 -translate-y-1/2 h-0.5 bg-rose-500/80 shadow-[0_0_8px_rgba(244,63,94,0.9)]"></div>
+                            <div class="w-64 h-28 border-2 border-cyan-400/85 rounded-xl shadow-[0_0_0_9999px_rgba(2,6,23,0.45)] relative">
+                                <div class="absolute inset-x-3 top-1/2 -translate-y-1/2 h-0.5 bg-rose-500/85 shadow-[0_0_8px_rgba(244,63,94,0.9)]"></div>
                             </div>
                         </div>
                     </div>
-                    <p id="scanner-engine-label" class="text-center text-xs text-slate-400 mt-2">
-                        Vise l'EAN. Coupe la caméra avant d'aller en réserve pour économiser la batterie.
+                    <p id="scanner-engine-label" class="text-center text-[11px] text-slate-400 mt-2">
+                        Vise le code-barres à plat. Si le focus floute de près, utilise « Photo code-barres ».
                     </p>
                 </div>
 
-                <!-- Message d'erreur caméra -->
-                <div id="scanner-error" class="hidden mt-3 p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs leading-relaxed">
-                    <strong id="scanner-error-title" class="font-bold block mb-0.5">Caméra indisponible ou bloquée</strong>
-                    <span id="scanner-error-detail">Utilise la saisie manuelle ci-dessous (ou ouvre l'appli en HTTPS / sur l'écran d'accueil).</span>
+                <!-- Message d'erreur / diagnostic caméra -->
+                <div id="scanner-error" class="hidden p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs leading-relaxed">
+                    <strong id="scanner-error-title" class="font-bold block mb-0.5">Info caméra</strong>
+                    <span id="scanner-error-detail">Utilise « Photo code-barres » ou la saisie manuelle ci-dessous.</span>
                 </div>
             </div>
 
@@ -171,15 +188,15 @@
                         </svg>
                     </button>
                 </div>
-                <button type="submit" aria-label="Ajouter" class="h-12 w-14 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-500/40 text-cyan-400 font-extrabold text-2xl flex items-center justify-center active:scale-95 transition shrink-0">
-                    +
+                <button type="submit" class="h-12 px-4 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-500/40 text-cyan-300 font-extrabold text-sm flex items-center justify-center active:scale-95 transition shrink-0">
+                    Ajouter
                 </button>
             </form>
         </section>
 
         <!-- SECTION 2 : CHECKLIST UNIFIÉE HAUTE LISIBILITÉ -->
         <section class="flex flex-col gap-3">
-            <!-- Bannière de complétion quand 100% des produits sont récupérés -->
+            <!-- Bannière de complétion à 100% -->
             <div id="completion-banner" class="hidden p-4 rounded-2xl bg-emerald-500/15 border border-emerald-500/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-lg">
                 <div class="flex items-center gap-3">
                     <div class="w-10 h-10 rounded-xl bg-emerald-500 text-slate-950 flex items-center justify-center shrink-0 shadow-md shadow-emerald-500/20">
@@ -192,7 +209,7 @@
                         <p class="text-xs text-emerald-200/75">Prêt à retourner en rayon.</p>
                     </div>
                 </div>
-                <button onclick="openModal('modal-clear')" class="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs shadow-md active:scale-95 transition shrink-0">
+                <button type="button" onclick="openModal('modal-clear')" class="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs shadow-md active:scale-95 transition shrink-0">
                     Vider la liste
                 </button>
             </div>
@@ -201,7 +218,7 @@
                 <h2 id="list-section-title" class="text-xs font-bold uppercase tracking-wider text-slate-400">
                     Liste (0)
                 </h2>
-                <button id="btn-uncheck-all" onclick="uncheckAllItems()" class="hidden text-xs font-bold text-cyan-400 hover:text-cyan-300 active:scale-95 transition flex items-center gap-1">
+                <button type="button" id="btn-uncheck-all" onclick="uncheckAllItems()" class="hidden text-xs font-bold text-cyan-400 hover:text-cyan-300 active:scale-95 transition flex items-center gap-1">
                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
                     </svg>
@@ -221,7 +238,7 @@
                 </div>
                 <p class="text-sm font-semibold text-slate-300">Aucun produit noté</p>
                 <p class="text-xs text-slate-500 mt-1 max-w-xs mx-auto">
-                    Scanne un code-barres ou tape les 4 derniers chiffres d'un EAN pour préparer ton passage en réserve.
+                    Scanne un code-barres (en direct ou en photo) ou tape les 4 derniers chiffres d'un EAN pour préparer ton passage en réserve.
                 </p>
             </div>
         </section>
@@ -244,10 +261,10 @@
                 Tous les produits scannés et leurs notes seront effacés pour repartir à zéro.
             </p>
             <div class="grid grid-cols-2 gap-2.5 mt-5">
-                <button onclick="closeModal('modal-clear')" class="py-3 rounded-xl bg-slate-800 text-slate-300 font-bold text-sm">
+                <button type="button" onclick="closeModal('modal-clear')" class="py-3 rounded-xl bg-slate-800 text-slate-300 font-bold text-sm">
                     Annuler
                 </button>
-                <button onclick="clearCurrentList()" class="py-3 rounded-xl bg-rose-500 text-white font-bold text-sm shadow-lg shadow-rose-500/20">
+                <button type="button" onclick="clearCurrentList()" class="py-3 rounded-xl bg-rose-500 text-white font-bold text-sm shadow-lg shadow-rose-500/20">
                     Tout effacer
                 </button>
             </div>
@@ -256,15 +273,34 @@
 
     <!-- ==================== LOGIQUE JAVASCRIPT ==================== -->
     <script>
-        // Clé unique de stockage localStorage pour la liste active
-        const STORAGE_LIST_KEY = 'jeebolin_current_list';
+        // 1. Capteur d'erreurs global visible à l'écran pour ne jamais échouer silencieusement sur iPhone
+        function reportVisibleError(msg) {
+            try {
+                const banner = document.getElementById('global-js-error');
+                const text = document.getElementById('global-js-error-text');
+                if (banner && text) {
+                    text.textContent = String(msg);
+                    banner.classList.remove('hidden');
+                }
+            } catch (e) {}
+        }
 
-        // État global
+        window.onerror = function (message, source, lineno, colno) {
+            reportVisibleError(`${message} (L.${lineno}:${colno})`);
+            return false;
+        };
+
+        window.addEventListener('unhandledrejection', function (event) {
+            const reason = event.reason && event.reason.message ? event.reason.message : String(event.reason);
+            reportVisibleError(`Promesse rejetée : ${reason}`);
+        });
+
+        // 2. État global & Stockage localStorage sécurisé (Navigation privée Safari supportée)
+        const STORAGE_LIST_KEY = 'jeebolin_current_list_v3';
         let items = [];
         let mediaStream = null;
         let isScanning = false;
         let isStartingCamera = false;
-        let torchEnabled = false;
         let scanLoopId = null;
         let nativeDetector = null;
         let zxingReader = null;
@@ -272,49 +308,78 @@
         let scanCanvasCtx = null;
         let lastScannedCode = null;
         let lastScanTime = 0;
-        const SCAN_COOLDOWN_MS = 1600; // Anti-rebond 1.6s
-
-        // Contexte Web Audio API pour le bip de confirmation
+        const SCAN_COOLDOWN_MS = 1500;
         let audioCtx = null;
 
-        // Initialisation au chargement
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_LIST_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (Array.isArray(parsed)) {
+                        items = parsed;
+                    }
+                }
+            } catch (e) {
+                console.warn('localStorage lecture indisponible:', e);
+            }
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_LIST_KEY, JSON.stringify(items));
+            } catch (e) {
+                console.warn('localStorage écriture indisponible:', e);
+            }
+        }
+
+        // Initialisation au chargement du DOM
         window.addEventListener('DOMContentLoaded', () => {
-            loadState();
-            render();
+            try {
+                loadState();
+                render();
 
-            const manualInput = document.getElementById('manual-ean-input');
-            const clearBtn = document.getElementById('btn-clear-input');
-            manualInput.addEventListener('input', () => {
-                clearBtn.classList.toggle('hidden', manualInput.value.length === 0);
-            });
-        });
-
-        // Arrêter proprement le flux vidéo si l'onglet passe en arrière-plan
-        document.addEventListener('visibilitychange', () => {
-            if (document.hidden && isScanning) {
-                stopScanner();
+                const manualInput = document.getElementById('manual-ean-input');
+                const clearBtn = document.getElementById('btn-clear-input');
+                if (manualInput && clearBtn) {
+                    manualInput.addEventListener('input', () => {
+                        clearBtn.classList.toggle('hidden', manualInput.value.length === 0);
+                    });
+                }
+            } catch (e) {
+                reportVisibleError(e.message);
             }
         });
+
+        // Coupe la caméra proprement si l'application passe en arrière-plan
+        document.addEventListener('visibilitychange', () => {
+            try {
+                if (document.hidden && isScanning) {
+                    stopScanner();
+                }
+            } catch (e) {}
         });
 
-        /**
-         * Débloque l'audio au clic utilisateur + émet le bip sonore et la vibration
-         */
+        // 3. Feedback Audio & Haptique sécurisé
         function unlockAudioContext() {
             try {
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                if (!AudioContextClass) return;
                 if (!audioCtx) {
-                    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                    audioCtx = new AudioContextClass();
                 }
                 if (audioCtx.state === 'suspended') {
-                    audioCtx.resume();
+                    audioCtx.resume().catch(() => {});
                 }
             } catch (e) {}
         }
 
         function triggerScanFeedback() {
-            if ('vibrate' in navigator) {
-                try { navigator.vibrate(100); } catch (e) {}
-            }
+            try {
+                if (navigator && typeof navigator.vibrate === 'function') {
+                    navigator.vibrate(80);
+                }
+            } catch (e) {}
 
             try {
                 unlockAudioContext();
@@ -323,9 +388,9 @@
                 const gain = audioCtx.createGain();
                 osc.type = 'sine';
                 osc.frequency.setValueAtTime(1046.5, audioCtx.currentTime);
-                gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+                gain.gain.setValueAtTime(0.14, audioCtx.currentTime);
                 gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.12);
-                
+
                 osc.connect(gain);
                 gain.connect(audioCtx.destination);
                 osc.start();
@@ -333,17 +398,60 @@
             } catch (e) {}
         }
 
-        /**
-         * Démarre ou arrête le scanner caméra natif (getUserMedia + BarcodeDetector / ZXing)
-         */
-        async function toggleScanner() {
-            if (isStartingCamera) return;
-            unlockAudioContext();
+        // 4. Moteur de décodage hybride (BarcodeDetector natif iOS/Android + fallback ZXing)
+        async function getBarcodeDecoders() {
+            const formats = ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128'];
 
-            if (isScanning) {
-                stopScanner();
-            } else {
-                await startScanner();
+            if (!nativeDetector && 'BarcodeDetector' in window) {
+                try {
+                    const supported = await window.BarcodeDetector.getSupportedFormats();
+                    const valid = formats.filter(f => supported.includes(f));
+                    if (valid.length > 0) {
+                        nativeDetector = new window.BarcodeDetector({ formats: valid });
+                    }
+                } catch (e) {
+                    console.warn('BarcodeDetector init ignoré:', e);
+                }
+            }
+
+            if (!zxingReader && window.ZXing && window.ZXing.BrowserMultiFormatReader) {
+                try {
+                    const hints = new Map();
+                    hints.set(window.ZXing.DecodeHintType.POSSIBLE_FORMATS, [
+                        window.ZXing.BarcodeFormat.EAN_13,
+                        window.ZXing.BarcodeFormat.EAN_8,
+                        window.ZXing.BarcodeFormat.UPC_A,
+                        window.ZXing.BarcodeFormat.UPC_E,
+                        window.ZXing.BarcodeFormat.CODE_128
+                    ]);
+                    hints.set(window.ZXing.DecodeHintType.TRY_HARDER, true);
+                    zxingReader = new window.ZXing.BrowserMultiFormatReader(hints);
+                } catch (e) {
+                    console.warn('ZXing init ignoré:', e);
+                }
+            }
+
+            if (!scanCanvas) {
+                scanCanvas = document.createElement('canvas');
+                scanCanvasCtx = scanCanvas.getContext('2d', { willReadFrequently: true });
+            }
+
+            return Boolean(nativeDetector || zxingReader);
+        }
+
+        // 5. VOIE 1 : Caméra en direct (getUserMedia simplifié compatible iOS Safari)
+        async function toggleScanner() {
+            try {
+                if (isStartingCamera) return;
+                unlockAudioContext();
+
+                if (isScanning) {
+                    stopScanner();
+                } else {
+                    await startScanner();
+                }
+            } catch (e) {
+                reportVisibleError(e.message);
             }
         }
 
@@ -351,9 +459,9 @@
             const errorBox = document.getElementById('scanner-error');
             const errorTitle = document.getElementById('scanner-error-title');
             const errorDetail = document.getElementById('scanner-error-detail');
-            errorTitle.textContent = title;
-            errorDetail.textContent = detail;
-            errorBox.classList.remove('hidden');
+            if (errorTitle) errorTitle.textContent = title;
+            if (errorDetail) errorDetail.textContent = detail;
+            if (errorBox) errorBox.classList.remove('hidden');
         }
 
         async function startScanner() {
@@ -361,163 +469,76 @@
             const errorBox = document.getElementById('scanner-error');
             const btnText = document.getElementById('scanner-btn-text');
             const btn = document.getElementById('btn-toggle-scanner');
-            const torchBtn = document.getElementById('btn-torch');
             const video = document.getElementById('scanner-video');
 
             errorBox.classList.add('hidden');
             isStartingCamera = true;
-            btnText.textContent = "Démarrage caméra...";
+            btnText.textContent = 'Ouverture caméra...';
             btn.classList.add('opacity-80');
 
             try {
                 if (!window.isSecureContext) {
-                    throw new Error("INSECURE_CONTEXT");
+                    throw new Error('INSECURE_CONTEXT');
                 }
-                if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-                    throw new Error("NO_MEDIA_DEVICES");
+                if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function') {
+                    throw new Error('NO_MEDIA_DEVICES');
                 }
 
-                // Demande du flux caméra arrière avec priorité autofocus continu
-                const constraints = {
-                    audio: false,
-                    video: {
-                        facingMode: { ideal: "environment" },
-                        width: { ideal: 1280 },
-                        height: { ideal: 720 }
-                    }
-                };
-
-                try {
-                    mediaStream = await navigator.mediaDevices.getUserMedia(constraints);
-                } catch (firstErr) {
-                    // Fallback si les contraintes idéales posent problème sur un appareil spécifique
-                    mediaStream = await navigator.mediaDevices.getUserMedia({
-                        audio: false,
-                        video: { facingMode: "environment" }
-                    });
-                }
+                // Contraintes standards simples exigées pour Safari iOS
+                mediaStream = await navigator.mediaDevices.getUserMedia({
+                    video: { facingMode: 'environment' },
+                    audio: false
+                });
 
                 video.srcObject = mediaStream;
-                video.setAttribute('playsinline', 'true');
-                video.setAttribute('webkit-playsinline', 'true');
+                video.setAttribute('playsinline', '');
+                video.setAttribute('webkit-playsinline', '');
                 video.muted = true;
 
                 await video.play();
 
-                // Initialisation du moteur de lecture (natif BarcodeDetector ou fallback ZXing)
-                const engineReady = await initBarcodeEngine();
-                if (!engineReady) {
-                    throw new Error("NO_DECODER");
+                const hasDecoder = await getBarcodeDecoders();
+                if (!hasDecoder) {
+                    throw new Error('NO_DECODER');
                 }
 
                 isScanning = true;
                 isStartingCamera = false;
-                torchEnabled = false;
 
                 wrapper.classList.remove('hidden');
                 btn.classList.remove('opacity-80', 'from-cyan-400', 'to-cyan-500', 'text-slate-950');
                 btn.classList.add('bg-slate-800', 'text-rose-400', 'border', 'border-rose-500/40');
-                btnText.textContent = "Arrêter la caméra";
-
-                // Vérifie si la torche est supportée sur la piste vidéo active
-                try {
-                    const track = mediaStream.getVideoTracks()[0];
-                    const caps = track && track.getCapabilities ? track.getCapabilities() : null;
-                    if (caps && caps.torch) {
-                        torchBtn.classList.remove('hidden');
-                    }
-                } catch (e) {
-                    torchBtn.classList.add('hidden');
-                }
+                btnText.textContent = 'Arrêter caméra';
 
                 startDetectionLoop();
             } catch (err) {
-                console.error("Erreur démarrage caméra:", err);
-                stopScanner(true);
+                console.error('Erreur caméra direct:', err);
+                stopScanner();
 
-                if (err.message === "INSECURE_CONTEXT") {
+                if (err.message === 'INSECURE_CONTEXT') {
                     showCameraError(
-                        "Connexion non sécurisée (HTTP)",
-                        "Safari et Chrome bloquent la caméra sans HTTPS. Ouvre l'application via ton lien https://...github.io/."
+                        'Lien non sécurisé (HTTP)',
+                        'Ouvre Jeebolin via ton adresse HTTPS GitHub Pages, ou utilise le bouton « Photo code-barres » à droite.'
                     );
-                } else if (err.name === "NotAllowedError" || err.name === "PermissionDeniedError") {
+                } else if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
                     showCameraError(
-                        "Accès caméra refusé",
-                        "Autorise l'accès à l'appareil photo dans les réglages de Safari/Chrome pour ce site, puis réessaie."
+                        'Caméra en direct bloquée par Safari',
+                        'Appuie sur le bouton « Photo code-barres » juste à droite : il fonctionne sans autorisation vidéo !'
                     );
-                } else if (err.name === "NotFoundError" || err.name === "DevicesNotFoundError") {
+                } else if (err.message === 'NO_DECODER') {
                     showCameraError(
-                        "Aucune caméra détectée",
-                        "Impossible de trouver une caméra arrière sur cet appareil. Utilise la saisie manuelle ci-dessous."
-                    );
-                } else if (err.name === "NotReadableError" || err.name === "TrackStartError") {
-                    showCameraError(
-                        "Caméra déjà utilisée",
-                        "Une autre application utilise déjà l'appareil photo. Ferme-la et réessaie."
-                    );
-                } else if (err.message === "NO_DECODER") {
-                    showCameraError(
-                        "Lecteur de codes-barres non chargé",
-                        "Vérifie ta connexion internet pour charger le décodeur, ou utilise la saisie manuelle ci-dessous."
+                        'Décodeur en cours de chargement',
+                        'Patiente 2 secondes et réessaie, ou utilise la saisie manuelle ci-dessous.'
                     );
                 } else {
                     showCameraError(
-                        "Caméra indisponible (" + (err.name || "Erreur") + ")",
-                        "Utilise la saisie manuelle ci-dessous ou recharge la page."
+                        `Caméra indisponible (${err.name || err.message})`,
+                        'Utilise le bouton « Photo code-barres » juste à droite ou la saisie manuelle.'
                     );
                 }
             }
         }
 
-        /**
-         * Initialise BarcodeDetector natif ou le fallback @zxing/library pour iOS Safari
-         */
-        async function initBarcodeEngine() {
-            const label = document.getElementById('scanner-engine-label');
-
-            if ('BarcodeDetector' in window) {
-                try {
-                    const supported = await window.BarcodeDetector.getSupportedFormats();
-                    const desired = ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128'];
-                    const validFormats = desired.filter(f => supported.includes(f));
-                    if (validFormats.length > 0) {
-                        nativeDetector = new window.BarcodeDetector({ formats: validFormats });
-                        zxingReader = null;
-                        label.textContent = "Vise l'EAN. Coupe la caméra avant d'aller en réserve pour économiser la batterie.";
-                        return true;
-                    }
-                } catch (e) {
-                    console.warn("BarcodeDetector natif indisponible, bascule ZXing:", e);
-                }
-            }
-
-            if (window.ZXing && window.ZXing.BrowserMultiFormatReader) {
-                const hints = new Map();
-                hints.set(window.ZXing.DecodeHintType.POSSIBLE_FORMATS, [
-                    window.ZXing.BarcodeFormat.EAN_13,
-                    window.ZXing.BarcodeFormat.EAN_8,
-                    window.ZXing.BarcodeFormat.UPC_A,
-                    window.ZXing.BarcodeFormat.UPC_E,
-                    window.ZXing.BarcodeFormat.CODE_128
-                ]);
-                hints.set(window.ZXing.DecodeHintType.TRY_HARDER, true);
-
-                zxingReader = new window.ZXing.BrowserMultiFormatReader(hints);
-                nativeDetector = null;
-                if (!scanCanvas) {
-                    scanCanvas = document.createElement('canvas');
-                    scanCanvasCtx = scanCanvas.getContext('2d', { willReadFrequently: true });
-                }
-                label.textContent = "Mode compatibilité iOS actif. Vise bien l'EAN à plat.";
-                return true;
-            }
-
-            return false;
-        }
-
-        /**
-         * Boucle d'analyse des images vidéo (~8 images/seconde pour préserver la batterie)
-         */
         function startDetectionLoop() {
             const video = document.getElementById('scanner-video');
             let lastFrameTime = 0;
@@ -525,16 +546,19 @@
             const tick = async (timestamp) => {
                 if (!isScanning) return;
 
-                if (timestamp - lastFrameTime >= 120 && video.readyState >= video.HAVE_ENOUGH_DATA) {
+                if (timestamp - lastFrameTime >= 130 && video.readyState >= video.HAVE_ENOUGH_DATA) {
                     lastFrameTime = timestamp;
                     try {
+                        let detectedCode = null;
+
                         if (nativeDetector) {
                             const barcodes = await nativeDetector.detect(video);
                             if (barcodes && barcodes.length > 0 && barcodes[0].rawValue) {
-                                onScanSuccess(barcodes[0].rawValue);
+                                detectedCode = barcodes[0].rawValue;
                             }
-                        } else if (zxingReader && video.videoWidth > 0 && video.videoHeight > 0) {
-                            // Découpe la bande centrale (zone de visée) pour accélérer le décodage sur iPhone
+                        }
+
+                        if (!detectedCode && zxingReader && video.videoWidth > 0 && video.videoHeight > 0) {
                             const cropW = Math.floor(video.videoWidth * 0.85);
                             const cropH = Math.floor(video.videoHeight * 0.45);
                             const cropX = Math.floor((video.videoWidth - cropW) / 2);
@@ -544,15 +568,19 @@
                             scanCanvas.height = cropH;
                             scanCanvasCtx.drawImage(video, cropX, cropY, cropW, cropH, 0, 0, cropW, cropH);
 
-                            const luminanceSource = new window.ZXing.HTMLCanvasElementLuminanceSource(scanCanvas);
-                            const binaryBitmap = new window.ZXing.BinaryBitmap(new window.ZXing.HybridBinarizer(luminanceSource));
-                            const result = zxingReader.decodeBitmap(binaryBitmap);
-                            if (result && result.getText()) {
-                                onScanSuccess(result.getText());
+                            const luminance = new window.ZXing.HTMLCanvasElementLuminanceSource(scanCanvas);
+                            const bitmap = new window.ZXing.BinaryBitmap(new window.ZXing.HybridBinarizer(luminance));
+                            const res = zxingReader.decodeBitmap(bitmap);
+                            if (res && res.getText()) {
+                                detectedCode = res.getText();
                             }
                         }
+
+                        if (detectedCode) {
+                            onScanSuccess(detectedCode);
+                        }
                     } catch (e) {
-                        // Aucun code détecté sur cette frame (normal)
+                        // Frame sans code-barres lisible
                     }
                 }
 
@@ -564,16 +592,14 @@
             scanLoopId = requestAnimationFrame(tick);
         }
 
-        function stopScanner(keepError = false) {
+        function stopScanner() {
             const wrapper = document.getElementById('scanner-wrapper');
             const btnText = document.getElementById('scanner-btn-text');
             const btn = document.getElementById('btn-toggle-scanner');
-            const torchBtn = document.getElementById('btn-torch');
             const video = document.getElementById('scanner-video');
 
             isScanning = false;
             isStartingCamera = false;
-            torchEnabled = false;
 
             if (scanLoopId) {
                 cancelAnimationFrame(scanLoopId);
@@ -588,44 +614,129 @@
             }
 
             if (video) {
-                video.pause();
-                video.srcObject = null;
+                try {
+                    video.pause();
+                    video.srcObject = null;
+                } catch (e) {}
             }
 
             wrapper.classList.add('hidden');
-            torchBtn.classList.add('hidden');
-            torchBtn.classList.remove('bg-amber-400/20', 'border-amber-400', 'text-amber-300');
             btn.classList.remove('opacity-80', 'bg-slate-800', 'text-rose-400', 'border', 'border-rose-500/40');
             btn.classList.add('from-cyan-400', 'to-cyan-500', 'text-slate-950');
-            btnText.textContent = "Scanner un code-barres";
+            btnText.textContent = 'Scanner en direct';
         }
 
-        /**
-         * Active / désactive le flash LED si supporté
-         */
-        async function toggleTorch() {
-            if (!mediaStream || !isScanning) return;
-            const torchBtn = document.getElementById('btn-torch');
+        // 6. VOIE 2 : Capture Photo Native iOS (<input type="file" capture="environment">)
+        async function handlePhotoCapture(event) {
+            const input = event.target;
+            const photoBtnText = document.getElementById('photo-btn-text');
+            const file = input.files && input.files[0];
+            if (!file) return;
+
+            unlockAudioContext();
+            if (isScanning) stopScanner();
+
+            photoBtnText.textContent = 'Analyse photo...';
+
             try {
-                const track = mediaStream.getVideoTracks()[0];
-                torchEnabled = !torchEnabled;
-                await track.applyConstraints({
-                    advanced: [{ torch: torchEnabled }]
-                });
-                torchBtn.classList.toggle('bg-amber-400/20', torchEnabled);
-                torchBtn.classList.toggle('border-amber-400', torchEnabled);
-                torchBtn.classList.toggle('text-amber-300', torchEnabled);
-            } catch (e) {
-                console.warn("Impossible d'activer la torche:", e);
+                const hasDecoder = await getBarcodeDecoders();
+                if (!hasDecoder) {
+                    throw new Error('Décodeur non disponible');
+                }
+
+                const img = await loadImageFromFile(file);
+
+                // Redimensionne à max 1600px pour accélérer l'analyse tout en gardant la netteté macro
+                const maxDim = 1600;
+                let targetW = img.naturalWidth || img.width;
+                let targetH = img.naturalHeight || img.height;
+                if (targetW > maxDim || targetH > maxDim) {
+                    const ratio = Math.min(maxDim / targetW, maxDim / targetH);
+                    targetW = Math.round(targetW * ratio);
+                    targetH = Math.round(targetH * ratio);
+                }
+
+                scanCanvas.width = targetW;
+                scanCanvas.height = targetH;
+                scanCanvasCtx.drawImage(img, 0, 0, targetW, targetH);
+
+                let detectedCode = null;
+
+                // Tentative 1 : BarcodeDetector natif sur le canvas
+                if (nativeDetector) {
+                    try {
+                        const barcodes = await nativeDetector.detect(scanCanvas);
+                        if (barcodes && barcodes.length > 0 && barcodes[0].rawValue) {
+                            detectedCode = barcodes[0].rawValue;
+                        }
+                    } catch (e) {}
+                }
+
+                // Tentative 2 : ZXing sur l'image complète (puis rotation 90° si tenu verticalement)
+                if (!detectedCode && zxingReader) {
+                    detectedCode = tryDecodeCanvasWithZXing(scanCanvas);
+
+                    if (!detectedCode) {
+                        const rotCanvas = document.createElement('canvas');
+                        rotCanvas.width = targetH;
+                        rotCanvas.height = targetW;
+                        const rotCtx = rotCanvas.getContext('2d');
+                        rotCtx.translate(targetH / 2, targetW / 2);
+                        rotCtx.rotate(Math.PI / 2);
+                        rotCtx.drawImage(scanCanvas, -targetW / 2, -targetH / 2);
+                        detectedCode = tryDecodeCanvasWithZXing(rotCanvas);
+                    }
+                }
+
+                if (detectedCode) {
+                    triggerScanFeedback();
+                    addOrIncrementProduct(detectedCode.trim());
+                } else {
+                    showCameraError(
+                        'Aucun code-barres lu sur la photo',
+                        'Rapproche-toi un peu plus pour que les barres soient bien nettes, ou tape les 4 derniers chiffres en dessous.'
+                    );
+                }
+            } catch (err) {
+                reportVisibleError(`Erreur photo : ${err.message}`);
+            } finally {
+                photoBtnText.textContent = 'Photo code-barres';
+                input.value = ''; // Permet de reprendre une photo immédiatement
             }
         }
 
-        /**
-         * Callback de lecture réussie d'un code-barres
-         */
+        function loadImageFromFile(file) {
+            return new Promise((resolve, reject) => {
+                const url = URL.createObjectURL(file);
+                const img = new Image();
+                img.onload = () => {
+                    URL.revokeObjectURL(url);
+                    resolve(img);
+                };
+                img.onerror = () => {
+                    URL.revokeObjectURL(url);
+                    reject(new Error('Impossible de lire la photo'));
+                };
+                img.src = url;
+            });
+        }
+
+        function tryDecodeCanvasWithZXing(canvasEl) {
+            try {
+                const luminance = new window.ZXing.HTMLCanvasElementLuminanceSource(canvasEl);
+                const bitmap = new window.ZXing.BinaryBitmap(new window.ZXing.HybridBinarizer(luminance));
+                const res = zxingReader.decodeBitmap(bitmap);
+                return res && res.getText() ? res.getText() : null;
+            } catch (e) {
+                return null;
+            }
+        }
+
+        // 7. Traitement d'un scan réussi (avec anti-rebond 1.5s)
         function onScanSuccess(decodedText) {
             const now = Date.now();
-            const cleanCode = decodedText.trim();
+            const cleanCode = String(decodedText).trim();
+            if (!cleanCode) return;
 
             if (cleanCode === lastScannedCode && (now - lastScanTime) < SCAN_COOLDOWN_MS) {
                 return;
@@ -638,19 +749,21 @@
             addOrIncrementProduct(cleanCode);
         }
 
-        /**
-         * Ajout manuel depuis le champ texte
-         */
+        // 8. Saisie manuelle & Gestion de la liste
         function handleManualSubmit(e) {
             e.preventDefault();
-            const input = document.getElementById('manual-ean-input');
-            const code = input.value.replace(/\s+/g, '').trim();
+            try {
+                unlockAudioContext();
+                const input = document.getElementById('manual-ean-input');
+                const code = input.value.replace(/\s+/g, '').trim();
+                if (!code) return;
 
-            if (!code) return;
-
-            addOrIncrementProduct(code);
-            input.value = '';
-            document.getElementById('btn-clear-input').classList.add('hidden');
+                addOrIncrementProduct(code);
+                input.value = '';
+                document.getElementById('btn-clear-input').classList.add('hidden');
+            } catch (err) {
+                reportVisibleError(err.message);
+            }
         }
 
         function clearManualInput() {
@@ -660,9 +773,6 @@
             input.focus();
         }
 
-        /**
-         * Ajoute un produit ou incrémente sa quantité s'il est déjà dans la liste non cochée
-         */
         function addOrIncrementProduct(ean) {
             const existingIndex = items.findIndex(item => item.ean === ean && !item.picked);
             let targetId = null;
@@ -695,89 +805,101 @@
             render(targetId);
         }
 
-        /**
-         * Modifie la quantité (+1 / -1)
-         */
         function updateQuantity(id, delta) {
-            const index = items.findIndex(i => i.id === id);
-            if (index === -1) return;
+            try {
+                const index = items.findIndex(i => i.id === id);
+                if (index === -1) return;
 
-            items[index].qty += delta;
-            if (items[index].qty <= 0) {
-                items.splice(index, 1);
+                items[index].qty += delta;
+                if (items[index].qty <= 0) {
+                    items.splice(index, 1);
+                }
+                saveState();
+                render();
+            } catch (err) {
+                reportVisibleError(err.message);
             }
-            saveState();
-            render();
         }
 
-        /**
-         * Met à jour la petite note éphémère de la ligne
-         */
         function updateItemNote(id, newNote) {
-            const item = items.find(i => i.id === id);
-            if (!item) return;
+            try {
+                const item = items.find(i => i.id === id);
+                if (!item) return;
 
-            item.note = newNote.trim();
-            saveState();
-        }
-
-        /**
-         * Supprime une ligne
-         */
-        function deleteItem(id) {
-            items = items.filter(i => i.id !== id);
-            saveState();
-            render();
-        }
-
-        /**
-         * Coche / Décoche un article comme récupéré
-         */
-        function togglePicked(id) {
-            const item = items.find(i => i.id === id);
-            if (!item) return;
-
-            item.picked = !item.picked;
-            if ('vibrate' in navigator) {
-                try { navigator.vibrate(item.picked ? 50 : 25); } catch (e) {}
+                item.note = String(newNote).trim();
+                saveState();
+            } catch (err) {
+                reportVisibleError(err.message);
             }
-            saveState();
-            render();
         }
 
-        /**
-         * Décoche tous les articles récupérés d'un seul coup
-         */
+        function deleteItem(id) {
+            try {
+                items = items.filter(i => i.id !== id);
+                saveState();
+                render();
+            } catch (err) {
+                reportVisibleError(err.message);
+            }
+        }
+
+        function togglePicked(id) {
+            try {
+                const item = items.find(i => i.id === id);
+                if (!item) return;
+
+                item.picked = !item.picked;
+                try {
+                    if (navigator && typeof navigator.vibrate === 'function') {
+                        navigator.vibrate(item.picked ? 50 : 25);
+                    }
+                } catch (e) {}
+
+                saveState();
+                render();
+            } catch (err) {
+                reportVisibleError(err.message);
+            }
+        }
+
         function uncheckAllItems() {
-            items.forEach(item => {
-                item.picked = false;
-            });
-            saveState();
-            render();
-            showToast('Tous les produits ont été décochés');
-        }
-            saveState();
-            render();
+            try {
+                items.forEach(item => {
+                    item.picked = false;
+                });
+                saveState();
+                render();
+                showToast('Tous les produits ont été décochés');
+            } catch (err) {
+                reportVisibleError(err.message);
+            }
         }
 
-        /**
-         * Formate l'EAN : premiers chiffres atténués, 4 DERNIERS CHIFFRES géants et très contrastés
-         */
+        function clearCurrentList() {
+            try {
+                items = [];
+                saveState();
+                closeModal('modal-clear');
+                render();
+                showToast('Liste vidée');
+            } catch (err) {
+                reportVisibleError(err.message);
+            }
+        }
+
+        // 9. Rendu visuel haute lisibilité
         function formatEanHighlighted(ean) {
             const safeEan = escapeHtml(ean);
             if (safeEan.length <= 4) {
-                return `<span class="text-cyan-300 font-extrabold text-2xl sm:text-3xl tracking-wide bg-cyan-400/15 px-2 py-0.5 rounded-lg border border-cyan-400/30">${safeEan}</span>`;
+                return `<span class="text-cyan-300 font-extrabold text-2xl sm:text-3xl tracking-wide bg-cyan-400/15 px-2.5 py-0.5 rounded-lg border border-cyan-400/30">${safeEan}</span>`;
             }
             const prefix = safeEan.slice(0, -4);
             const lastFour = safeEan.slice(-4);
             return `
-                <span class="text-slate-500 text-sm sm:text-base font-medium tracking-tight">${prefix}</span><span class="text-cyan-300 font-extrabold text-2xl sm:text-3xl tracking-wide bg-cyan-400/15 px-2 py-0.5 rounded-lg border border-cyan-400/30 ml-1">${lastFour}</span>
+                <span class="text-slate-500 text-sm sm:text-base font-medium tracking-tight">${prefix}</span><span class="text-cyan-300 font-extrabold text-2xl sm:text-3xl tracking-wide bg-cyan-400/15 px-2.5 py-0.5 rounded-lg border border-cyan-400/30 ml-1">${lastFour}</span>
             `;
         }
 
-        /**
-         * Rendu complet de la checklist unifiée
-         */
         function render(highlightId = null) {
             const container = document.getElementById('items-container');
             const emptyState = document.getElementById('empty-state');
@@ -814,7 +936,6 @@
             const percent = totalUnits > 0 ? Math.round((pickedUnits / totalUnits) * 100) : 0;
             progressBar.style.width = `${percent}%`;
 
-            // Afficher la bannière de succès si tout est coché
             if (unpickedItems.length === 0 && pickedItems.length > 0) {
                 completionBanner.classList.remove('hidden');
                 listTitle.textContent = `Terminé (${pickedUnits} art.)`;
@@ -823,10 +944,8 @@
                 listTitle.textContent = `À prendre (${unpickedItems.length} réf. • ${remainingUnits} art.)`;
             }
 
-            // Bouton "Tout décocher" visible dès qu'au moins 1 produit est coché
             uncheckAllBtn.classList.toggle('hidden', pickedItems.length === 0);
 
-            // Construction de la liste : articles à récupérer en haut, séparateur, puis articles récupérés en bas
             let html = unpickedItems.map(item => renderUnifiedCard(item, item.id === highlightId)).join('');
 
             if (pickedItems.length > 0 && unpickedItems.length > 0) {
@@ -845,16 +964,13 @@
             container.innerHTML = html;
         }
 
-        /**
-         * Carte produit unifiée : Zone principale cliquable au pouce + EAN grand format + Note rapide + Quantité
-         */
         function renderUnifiedCard(item, shouldFlash) {
             const flashClass = shouldFlash ? 'animate-flash-cyan' : '';
 
             if (item.picked) {
                 return `
-                    <div class="bg-slate-900/40 border border-emerald-500/20 rounded-2xl p-3 flex items-center justify-between gap-2.5 opacity-60 transition">
-                        <button onclick="togglePicked('${item.id}')" aria-label="Décocher cet article" class="flex items-center gap-3 min-w-0 flex-1 text-left py-1 active:scale-[0.98] transition">
+                    <div class="bg-slate-900/40 border border-emerald-500/20 rounded-2xl p-3 flex items-center justify-between gap-2.5 opacity-65 transition">
+                        <button type="button" onclick="togglePicked('${item.id}')" aria-label="Décocher cet article" class="flex items-center gap-3 min-w-0 flex-1 text-left py-1 active:scale-[0.98] transition">
                             <div class="w-9 h-9 rounded-xl bg-emerald-500 text-slate-950 flex items-center justify-center shrink-0 shadow-sm shadow-emerald-500/20">
                                 <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
@@ -875,7 +991,7 @@
                             <span class="px-2.5 py-1 rounded-lg bg-slate-800/90 text-slate-300 font-mono font-bold text-sm">
                                 ×${item.qty}
                             </span>
-                            <button onclick="deleteItem('${item.id}')" aria-label="Supprimer" class="w-9 h-9 rounded-xl text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 flex items-center justify-center transition">
+                            <button type="button" onclick="deleteItem('${item.id}')" aria-label="Supprimer" class="w-9 h-9 rounded-xl text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 flex items-center justify-center transition">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
                                 </svg>
@@ -887,9 +1003,8 @@
 
             return `
                 <div class="bg-slate-900/95 border border-slate-800 rounded-2xl p-3.5 shadow-lg transition ${flashClass}">
-                    <!-- Ligne principale : Toute la zone gauche est cliquable au pouce pour cocher -->
                     <div class="flex items-center justify-between gap-2">
-                        <button onclick="togglePicked('${item.id}')" aria-label="Marquer comme récupéré" class="flex items-center gap-3 min-w-0 flex-1 text-left py-0.5 group active:scale-[0.98] transition">
+                        <button type="button" onclick="togglePicked('${item.id}')" aria-label="Marquer comme récupéré" class="flex items-center gap-3 min-w-0 flex-1 text-left py-0.5 group active:scale-[0.98] transition">
                             <div class="w-10 h-10 rounded-xl border-2 border-slate-600 group-hover:border-emerald-400 bg-slate-950 flex items-center justify-center shrink-0 transition">
                                 <svg class="w-5 h-5 text-slate-700 group-hover:text-emerald-400/60 transition" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
@@ -900,14 +1015,13 @@
                             </div>
                         </button>
 
-                        <button onclick="deleteItem('${item.id}')" aria-label="Supprimer" class="w-9 h-9 rounded-xl text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 flex items-center justify-center shrink-0 transition">
+                        <button type="button" onclick="deleteItem('${item.id}')" aria-label="Supprimer" class="w-9 h-9 rounded-xl text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 flex items-center justify-center shrink-0 transition">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
                             </svg>
                         </button>
                     </div>
 
-                    <!-- Ligne secondaire : Note éphémère + Contrôles quantité isolés -->
                     <div class="mt-3 flex items-center gap-2">
                         <input 
                             type="text" 
@@ -918,13 +1032,13 @@
                         >
 
                         <div class="flex items-center gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800 shrink-0">
-                            <button onclick="updateQuantity('${item.id}', -1)" aria-label="Diminuer" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-base flex items-center justify-center active:scale-90 transition">
+                            <button type="button" onclick="updateQuantity('${item.id}', -1)" aria-label="Diminuer" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-base flex items-center justify-center active:scale-90 transition">
                                 −
                             </button>
                             <span class="w-8 text-center font-mono font-extrabold text-base text-white">
                                 ${item.qty}
                             </span>
-                            <button onclick="updateQuantity('${item.id}', 1)" aria-label="Augmenter" class="w-8 h-8 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-500/30 text-cyan-400 font-bold text-base flex items-center justify-center active:scale-90 transition">
+                            <button type="button" onclick="updateQuantity('${item.id}', 1)" aria-label="Augmenter" class="w-8 h-8 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-500/30 text-cyan-400 font-bold text-base flex items-center justify-center active:scale-90 transition">
                                 +
                             </button>
                         </div>
@@ -933,30 +1047,21 @@
             `;
         }
 
-        /**
-         * Vide la liste en cours
-         */
-        function clearCurrentList() {
-            items = [];
-            saveState();
-            closeModal('modal-clear');
-            render();
-            showToast('Liste vidée');
-        }
-
-        // Gestion modale & Toast
         function openModal(id) {
-            document.getElementById(id).classList.remove('hidden');
+            const el = document.getElementById(id);
+            if (el) el.classList.remove('hidden');
         }
 
         function closeModal(id) {
-            document.getElementById(id).classList.add('hidden');
+            const el = document.getElementById(id);
+            if (el) el.classList.add('hidden');
         }
 
         let toastTimeout = null;
         function showToast(msg) {
             const toast = document.getElementById('toast');
             const toastMsg = document.getElementById('toast-message');
+            if (!toast || !toastMsg) return;
             toastMsg.textContent = msg;
 
             toast.classList.remove('opacity-0', 'translate-y-3');
