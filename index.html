@@ -17,8 +17,8 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
     
-    <!-- Librairie html5-qrcode pour le scan EAN rapide -->
-    <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+    <!-- Fallback ZXing pour Safari iOS (quand BarcodeDetector natif n'est pas disponible) -->
+    <script src="https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js" defer></script>
 
     <script>
         tailwind.config = {
@@ -52,22 +52,14 @@
             overscroll-behavior-y: none;
         }
 
-        /* Personnalisation du conteneur vidéo html5-qrcode */
-        #reader {
-            border: none !important;
-            border-radius: 1rem;
-            overflow: hidden;
-            background: #0f172a;
-        }
-        #reader video {
-            object-fit: cover !important;
-            border-radius: 1rem;
-        }
-        /* Masquer les éléments superflus injectés par la librairie */
-        #reader__dashboard_section_csr span,
-        #reader__dashboard_section_swaplink,
-        #reader__header_message {
-            display: none !important;
+        /* Viseur vidéo natif fluide sur iOS Safari et Android */
+        #scanner-video {
+            width: 100%;
+            height: 230px;
+            object-fit: cover;
+            border-radius: 0.875rem;
+            background: #020617;
+            display: block;
         }
     </style>
 </head>
@@ -140,16 +132,24 @@
 
                 <!-- Zone d'affichage vidéo -->
                 <div id="scanner-wrapper" class="hidden mt-3 relative">
-                    <div id="reader" class="w-full min-h-[210px]"></div>
-                    <p class="text-center text-xs text-slate-400 mt-2">
+                    <div class="relative rounded-2xl overflow-hidden bg-slate-950 border border-slate-800">
+                        <video id="scanner-video" playsinline webkit-playsinline muted autoplay></video>
+                        <!-- Cadre de visée visuel -->
+                        <div class="pointer-events-none absolute inset-0 flex items-center justify-center">
+                            <div class="w-64 h-28 border-2 border-cyan-400/80 rounded-xl shadow-[0_0_0_9999px_rgba(2,6,23,0.45)] relative">
+                                <div class="absolute inset-x-3 top-1/2 -translate-y-1/2 h-0.5 bg-rose-500/80 shadow-[0_0_8px_rgba(244,63,94,0.9)]"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <p id="scanner-engine-label" class="text-center text-xs text-slate-400 mt-2">
                         Vise l'EAN. Coupe la caméra avant d'aller en réserve pour économiser la batterie.
                     </p>
                 </div>
 
                 <!-- Message d'erreur caméra -->
                 <div id="scanner-error" class="hidden mt-3 p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs leading-relaxed">
-                    <strong class="font-bold block mb-0.5">Caméra indisponible ou bloquée</strong>
-                    Utilise la saisie manuelle ci-dessous (ou ouvre l'appli en HTTPS / sur l'écran d'accueil).
+                    <strong id="scanner-error-title" class="font-bold block mb-0.5">Caméra indisponible ou bloquée</strong>
+                    <span id="scanner-error-detail">Utilise la saisie manuelle ci-dessous (ou ouvre l'appli en HTTPS / sur l'écran d'accueil).</span>
                 </div>
             </div>
 
@@ -261,9 +261,15 @@
 
         // État global
         let items = [];
-        let html5QrCode = null;
+        let mediaStream = null;
         let isScanning = false;
+        let isStartingCamera = false;
         let torchEnabled = false;
+        let scanLoopId = null;
+        let nativeDetector = null;
+        let zxingReader = null;
+        let scanCanvas = null;
+        let scanCanvasCtx = null;
         let lastScannedCode = null;
         let lastScanTime = 0;
         const SCAN_COOLDOWN_MS = 1600; // Anti-rebond 1.6s
@@ -283,38 +289,18 @@
             });
         });
 
-        /**
-         * Charge la liste active depuis localStorage
-         */
-        function loadState() {
-            try {
-                const savedList = localStorage.getItem(STORAGE_LIST_KEY);
-                items = savedList ? JSON.parse(savedList) : [];
-            } catch (e) {
-                console.error('Erreur chargement localStorage:', e);
-                items = [];
+        // Arrêter proprement le flux vidéo si l'onglet passe en arrière-plan
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden && isScanning) {
+                stopScanner();
             }
-        }
+        });
+        });
 
         /**
-         * Sauvegarde la liste active dans localStorage
+         * Débloque l'audio au clic utilisateur + émet le bip sonore et la vibration
          */
-        function saveState() {
-            try {
-                localStorage.setItem(STORAGE_LIST_KEY, JSON.stringify(items));
-            } catch (e) {
-                console.error('Erreur sauvegarde localStorage:', e);
-            }
-        }
-
-        /**
-         * Bip sonore synthétisé + vibration haptique
-         */
-        function triggerScanFeedback() {
-            if ('vibrate' in navigator) {
-                try { navigator.vibrate(100); } catch (e) {}
-            }
-
+        function unlockAudioContext() {
             try {
                 if (!audioCtx) {
                     audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -322,6 +308,17 @@
                 if (audioCtx.state === 'suspended') {
                     audioCtx.resume();
                 }
+            } catch (e) {}
+        }
+
+        function triggerScanFeedback() {
+            if ('vibrate' in navigator) {
+                try { navigator.vibrate(100); } catch (e) {}
+            }
+
+            try {
+                unlockAudioContext();
+                if (!audioCtx) return;
                 const osc = audioCtx.createOscillator();
                 const gain = audioCtx.createGain();
                 osc.type = 'sine';
@@ -337,14 +334,26 @@
         }
 
         /**
-         * Démarre ou arrête le scanner caméra
+         * Démarre ou arrête le scanner caméra natif (getUserMedia + BarcodeDetector / ZXing)
          */
         async function toggleScanner() {
+            if (isStartingCamera) return;
+            unlockAudioContext();
+
             if (isScanning) {
-                await stopScanner();
+                stopScanner();
             } else {
                 await startScanner();
             }
+        }
+
+        function showCameraError(title, detail) {
+            const errorBox = document.getElementById('scanner-error');
+            const errorTitle = document.getElementById('scanner-error-title');
+            const errorDetail = document.getElementById('scanner-error-detail');
+            errorTitle.textContent = title;
+            errorDetail.textContent = detail;
+            errorBox.classList.remove('hidden');
         }
 
         async function startScanner() {
@@ -353,93 +362,256 @@
             const btnText = document.getElementById('scanner-btn-text');
             const btn = document.getElementById('btn-toggle-scanner');
             const torchBtn = document.getElementById('btn-torch');
+            const video = document.getElementById('scanner-video');
 
             errorBox.classList.add('hidden');
-            wrapper.classList.remove('hidden');
+            isStartingCamera = true;
+            btnText.textContent = "Démarrage caméra...";
+            btn.classList.add('opacity-80');
 
             try {
-                if (!html5QrCode) {
-                    html5QrCode = new Html5Qrcode("reader", {
-                        formatsToSupport: [
-                            Html5QrcodeSupportedFormats.EAN_13,
-                            Html5QrcodeSupportedFormats.EAN_8,
-                            Html5QrcodeSupportedFormats.UPC_A,
-                            Html5QrcodeSupportedFormats.UPC_E,
-                            Html5QrcodeSupportedFormats.CODE_128
-                        ],
-                        verbose: false
+                if (!window.isSecureContext) {
+                    throw new Error("INSECURE_CONTEXT");
+                }
+                if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                    throw new Error("NO_MEDIA_DEVICES");
+                }
+
+                // Demande du flux caméra arrière avec priorité autofocus continu
+                const constraints = {
+                    audio: false,
+                    video: {
+                        facingMode: { ideal: "environment" },
+                        width: { ideal: 1280 },
+                        height: { ideal: 720 }
+                    }
+                };
+
+                try {
+                    mediaStream = await navigator.mediaDevices.getUserMedia(constraints);
+                } catch (firstErr) {
+                    // Fallback si les contraintes idéales posent problème sur un appareil spécifique
+                    mediaStream = await navigator.mediaDevices.getUserMedia({
+                        audio: false,
+                        video: { facingMode: "environment" }
                     });
                 }
 
-                await html5QrCode.start(
-                    { facingMode: "environment" },
-                    {
-                        fps: 12,
-                        qrbox: { width: 260, height: 110 },
-                        aspectRatio: 1.5
-                    },
-                    onScanSuccess,
-                    () => {}
-                );
+                video.srcObject = mediaStream;
+                video.setAttribute('playsinline', 'true');
+                video.setAttribute('webkit-playsinline', 'true');
+                video.muted = true;
+
+                await video.play();
+
+                // Initialisation du moteur de lecture (natif BarcodeDetector ou fallback ZXing)
+                const engineReady = await initBarcodeEngine();
+                if (!engineReady) {
+                    throw new Error("NO_DECODER");
+                }
 
                 isScanning = true;
+                isStartingCamera = false;
                 torchEnabled = false;
-                btnText.textContent = "Arrêter la caméra";
-                btn.classList.remove('from-cyan-400', 'to-cyan-500', 'text-slate-950');
-                btn.classList.add('bg-slate-800', 'text-rose-400', 'border', 'border-rose-500/40');
 
-                // Vérifie si la torche est disponible sur ce capteur
+                wrapper.classList.remove('hidden');
+                btn.classList.remove('opacity-80', 'from-cyan-400', 'to-cyan-500', 'text-slate-950');
+                btn.classList.add('bg-slate-800', 'text-rose-400', 'border', 'border-rose-500/40');
+                btnText.textContent = "Arrêter la caméra";
+
+                // Vérifie si la torche est supportée sur la piste vidéo active
                 try {
-                    const capabilities = html5QrCode.getRunningTrackCameraCapabilities();
-                    if (capabilities && capabilities.torchFeature && capabilities.torchFeature().isSupported()) {
+                    const track = mediaStream.getVideoTracks()[0];
+                    const caps = track && track.getCapabilities ? track.getCapabilities() : null;
+                    if (caps && caps.torch) {
                         torchBtn.classList.remove('hidden');
                     }
                 } catch (e) {
                     torchBtn.classList.add('hidden');
                 }
+
+                startDetectionLoop();
             } catch (err) {
-                console.warn("Caméra non accessible:", err);
-                wrapper.classList.add('hidden');
-                errorBox.classList.remove('hidden');
-                isScanning = false;
+                console.error("Erreur démarrage caméra:", err);
+                stopScanner(true);
+
+                if (err.message === "INSECURE_CONTEXT") {
+                    showCameraError(
+                        "Connexion non sécurisée (HTTP)",
+                        "Safari et Chrome bloquent la caméra sans HTTPS. Ouvre l'application via ton lien https://...github.io/."
+                    );
+                } else if (err.name === "NotAllowedError" || err.name === "PermissionDeniedError") {
+                    showCameraError(
+                        "Accès caméra refusé",
+                        "Autorise l'accès à l'appareil photo dans les réglages de Safari/Chrome pour ce site, puis réessaie."
+                    );
+                } else if (err.name === "NotFoundError" || err.name === "DevicesNotFoundError") {
+                    showCameraError(
+                        "Aucune caméra détectée",
+                        "Impossible de trouver une caméra arrière sur cet appareil. Utilise la saisie manuelle ci-dessous."
+                    );
+                } else if (err.name === "NotReadableError" || err.name === "TrackStartError") {
+                    showCameraError(
+                        "Caméra déjà utilisée",
+                        "Une autre application utilise déjà l'appareil photo. Ferme-la et réessaie."
+                    );
+                } else if (err.message === "NO_DECODER") {
+                    showCameraError(
+                        "Lecteur de codes-barres non chargé",
+                        "Vérifie ta connexion internet pour charger le décodeur, ou utilise la saisie manuelle ci-dessous."
+                    );
+                } else {
+                    showCameraError(
+                        "Caméra indisponible (" + (err.name || "Erreur") + ")",
+                        "Utilise la saisie manuelle ci-dessous ou recharge la page."
+                    );
+                }
             }
         }
 
-        async function stopScanner() {
+        /**
+         * Initialise BarcodeDetector natif ou le fallback @zxing/library pour iOS Safari
+         */
+        async function initBarcodeEngine() {
+            const label = document.getElementById('scanner-engine-label');
+
+            if ('BarcodeDetector' in window) {
+                try {
+                    const supported = await window.BarcodeDetector.getSupportedFormats();
+                    const desired = ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128'];
+                    const validFormats = desired.filter(f => supported.includes(f));
+                    if (validFormats.length > 0) {
+                        nativeDetector = new window.BarcodeDetector({ formats: validFormats });
+                        zxingReader = null;
+                        label.textContent = "Vise l'EAN. Coupe la caméra avant d'aller en réserve pour économiser la batterie.";
+                        return true;
+                    }
+                } catch (e) {
+                    console.warn("BarcodeDetector natif indisponible, bascule ZXing:", e);
+                }
+            }
+
+            if (window.ZXing && window.ZXing.BrowserMultiFormatReader) {
+                const hints = new Map();
+                hints.set(window.ZXing.DecodeHintType.POSSIBLE_FORMATS, [
+                    window.ZXing.BarcodeFormat.EAN_13,
+                    window.ZXing.BarcodeFormat.EAN_8,
+                    window.ZXing.BarcodeFormat.UPC_A,
+                    window.ZXing.BarcodeFormat.UPC_E,
+                    window.ZXing.BarcodeFormat.CODE_128
+                ]);
+                hints.set(window.ZXing.DecodeHintType.TRY_HARDER, true);
+
+                zxingReader = new window.ZXing.BrowserMultiFormatReader(hints);
+                nativeDetector = null;
+                if (!scanCanvas) {
+                    scanCanvas = document.createElement('canvas');
+                    scanCanvasCtx = scanCanvas.getContext('2d', { willReadFrequently: true });
+                }
+                label.textContent = "Mode compatibilité iOS actif. Vise bien l'EAN à plat.";
+                return true;
+            }
+
+            return false;
+        }
+
+        /**
+         * Boucle d'analyse des images vidéo (~8 images/seconde pour préserver la batterie)
+         */
+        function startDetectionLoop() {
+            const video = document.getElementById('scanner-video');
+            let lastFrameTime = 0;
+
+            const tick = async (timestamp) => {
+                if (!isScanning) return;
+
+                if (timestamp - lastFrameTime >= 120 && video.readyState >= video.HAVE_ENOUGH_DATA) {
+                    lastFrameTime = timestamp;
+                    try {
+                        if (nativeDetector) {
+                            const barcodes = await nativeDetector.detect(video);
+                            if (barcodes && barcodes.length > 0 && barcodes[0].rawValue) {
+                                onScanSuccess(barcodes[0].rawValue);
+                            }
+                        } else if (zxingReader && video.videoWidth > 0 && video.videoHeight > 0) {
+                            // Découpe la bande centrale (zone de visée) pour accélérer le décodage sur iPhone
+                            const cropW = Math.floor(video.videoWidth * 0.85);
+                            const cropH = Math.floor(video.videoHeight * 0.45);
+                            const cropX = Math.floor((video.videoWidth - cropW) / 2);
+                            const cropY = Math.floor((video.videoHeight - cropH) / 2);
+
+                            scanCanvas.width = cropW;
+                            scanCanvas.height = cropH;
+                            scanCanvasCtx.drawImage(video, cropX, cropY, cropW, cropH, 0, 0, cropW, cropH);
+
+                            const luminanceSource = new window.ZXing.HTMLCanvasElementLuminanceSource(scanCanvas);
+                            const binaryBitmap = new window.ZXing.BinaryBitmap(new window.ZXing.HybridBinarizer(luminanceSource));
+                            const result = zxingReader.decodeBitmap(binaryBitmap);
+                            if (result && result.getText()) {
+                                onScanSuccess(result.getText());
+                            }
+                        }
+                    } catch (e) {
+                        // Aucun code détecté sur cette frame (normal)
+                    }
+                }
+
+                if (isScanning) {
+                    scanLoopId = requestAnimationFrame(tick);
+                }
+            };
+
+            scanLoopId = requestAnimationFrame(tick);
+        }
+
+        function stopScanner(keepError = false) {
             const wrapper = document.getElementById('scanner-wrapper');
             const btnText = document.getElementById('scanner-btn-text');
             const btn = document.getElementById('btn-toggle-scanner');
             const torchBtn = document.getElementById('btn-torch');
-
-            if (html5QrCode && isScanning) {
-                try {
-                    await html5QrCode.stop();
-                } catch (e) {
-                    console.warn("Erreur arrêt scanner:", e);
-                }
-            }
+            const video = document.getElementById('scanner-video');
 
             isScanning = false;
+            isStartingCamera = false;
             torchEnabled = false;
+
+            if (scanLoopId) {
+                cancelAnimationFrame(scanLoopId);
+                scanLoopId = null;
+            }
+
+            if (mediaStream) {
+                try {
+                    mediaStream.getTracks().forEach(track => track.stop());
+                } catch (e) {}
+                mediaStream = null;
+            }
+
+            if (video) {
+                video.pause();
+                video.srcObject = null;
+            }
+
             wrapper.classList.add('hidden');
             torchBtn.classList.add('hidden');
             torchBtn.classList.remove('bg-amber-400/20', 'border-amber-400', 'text-amber-300');
-            btnText.textContent = "Scanner un code-barres";
+            btn.classList.remove('opacity-80', 'bg-slate-800', 'text-rose-400', 'border', 'border-rose-500/40');
             btn.classList.add('from-cyan-400', 'to-cyan-500', 'text-slate-950');
-            btn.classList.remove('bg-slate-800', 'text-rose-400', 'border', 'border-rose-500/40');
+            btnText.textContent = "Scanner un code-barres";
         }
 
         /**
          * Active / désactive le flash LED si supporté
          */
         async function toggleTorch() {
-            if (!html5QrCode || !isScanning) return;
+            if (!mediaStream || !isScanning) return;
             const torchBtn = document.getElementById('btn-torch');
             try {
-                const trackCaps = html5QrCode.getRunningTrackCameraCapabilities();
-                const torch = trackCaps.torchFeature();
+                const track = mediaStream.getVideoTracks()[0];
                 torchEnabled = !torchEnabled;
-                await torch.apply(torchEnabled);
+                await track.applyConstraints({
+                    advanced: [{ torch: torchEnabled }]
+                });
                 torchBtn.classList.toggle('bg-amber-400/20', torchEnabled);
                 torchBtn.classList.toggle('border-amber-400', torchEnabled);
                 torchBtn.classList.toggle('text-amber-300', torchEnabled);
