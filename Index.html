@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="fr" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#020617">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Jeebolin">
+    <title>Jeebolin — Mémo Scan & Réserve</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Polices Inter & JetBrains Mono pour la lisibilité parfaite des chiffres EAN -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Librairie html5-qrcode pour le scan EAN rapide -->
+    <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    animation: {
+                        'flash-cyan': 'flashCyan 0.8s ease-out',
+                    },
+                    keyframes: {
+                        flashCyan: {
+                            '0%': { backgroundColor: 'rgba(34, 211, 238, 0.3)', transform: 'scale(1.01)' },
+                            '100%': { backgroundColor: 'rgba(15, 23, 42, 0.95)', transform: 'scale(1)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Optimisation tactile et suppression du rebond de scroll */
+        body {
+            background-color: #020617;
+            color: #f8fafc;
+            -webkit-tap-highlight-color: transparent;
+            overscroll-behavior-y: none;
+        }
+
+        /* Personnalisation du conteneur vidéo html5-qrcode */
+        #reader {
+            border: none !important;
+            border-radius: 1rem;
+            overflow: hidden;
+            background: #0f172a;
+        }
+        #reader video {
+            object-fit: cover !important;
+            border-radius: 1rem;
+        }
+        /* Masquer les éléments superflus injectés par la librairie */
+        #reader__dashboard_section_csr span,
+        #reader__dashboard_section_swaplink,
+        #reader__header_message {
+            display: none !important;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-950 text-slate-100 font-sans selection:bg-cyan-500 selection:text-slate-950">
+
+    <!-- ==================== HEADER STICKY UNIFIÉ ==================== -->
+    <header class="sticky top-0 z-30 bg-slate-950/90 backdrop-blur-md border-b border-slate-800/80 px-4 py-3">
+        <div class="max-w-lg mx-auto flex flex-col gap-2.5">
+            <div class="flex items-center justify-between gap-2">
+                <!-- Identité Jeebolin -->
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-400 to-blue-600 flex items-center justify-center shadow-lg shadow-cyan-500/20 shrink-0">
+                        <svg class="w-5 h-5 text-slate-950" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 7V5a2 2 0 012-2h2m10 0h2a2 2 0 012 2v2m0 10v2a2 2 0 01-2 2h-2M7 21H5a2 2 0 01-2-2v-2M7 12h10M9 8v8m3-8v8m3-8v8" />
+                        </svg>
+                    </div>
+                    <div>
+                        <h1 class="text-lg font-extrabold tracking-tight text-white leading-none">Jeebolin</h1>
+                        <span class="text-[11px] font-medium text-slate-400">Mémo Réserve</span>
+                    </div>
+                </div>
+
+                <!-- Compteur avancement + Bouton Vider la liste -->
+                <div class="flex items-center gap-2">
+                    <div class="px-3 py-1.5 rounded-full bg-slate-900 border border-slate-700/80 flex items-center gap-1.5">
+                        <span id="progress-badge-text" class="text-xs font-extrabold text-emerald-400 font-mono">0 / 0</span>
+                        <span class="text-[11px] font-medium text-slate-300">récupérés</span>
+                    </div>
+
+                    <button id="btn-header-clear" onclick="openModal('modal-clear')" disabled class="px-3 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 disabled:opacity-35 disabled:pointer-events-none border border-rose-500/30 text-rose-400 font-bold text-xs flex items-center gap-1.5 active:scale-95 transition">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                        </svg>
+                        <span class="hidden sm:inline">Vider la liste</span>
+                        <span class="sm:hidden">Vider</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Barre de progression visuelle -->
+            <div id="header-progress-wrapper" class="hidden w-full bg-slate-900 h-2 rounded-full overflow-hidden border border-slate-800/80">
+                <div id="header-progress-bar" class="h-full bg-gradient-to-r from-cyan-400 to-emerald-400 transition-all duration-300 ease-out" style="width: 0%"></div>
+            </div>
+        </div>
+    </header>
+
+    <!-- ==================== CONTENU PRINCIPAL ==================== -->
+    <main class="flex-1 w-full max-w-lg mx-auto px-4 pt-4 pb-20 flex flex-col gap-4">
+
+        <!-- SECTION 1 : SCANNER CAMÉRA DÉPLIABLE + SAISIE RAPIDE -->
+        <section class="flex flex-col gap-3">
+            <!-- Carte Scanner Caméra -->
+            <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3 shadow-xl">
+                <div class="flex items-center gap-2">
+                    <button id="btn-toggle-scanner" onclick="toggleScanner()" class="flex-1 py-3.5 px-4 rounded-xl font-bold text-sm flex items-center justify-center gap-2.5 bg-gradient-to-r from-cyan-400 to-cyan-500 text-slate-950 shadow-lg shadow-cyan-500/20 active:scale-[0.98] transition">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+                        </svg>
+                        <span id="scanner-btn-text">Scanner un code-barres</span>
+                    </button>
+
+                    <!-- Bouton Torche (affiché uniquement si supporté par la caméra active) -->
+                    <button id="btn-torch" onclick="toggleTorch()" aria-label="Torche" class="hidden p-3.5 rounded-xl bg-slate-800 border border-slate-700 text-slate-300 hover:text-amber-300 active:scale-95 transition">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                        </svg>
+                    </button>
+                </div>
+
+                <!-- Zone d'affichage vidéo -->
+                <div id="scanner-wrapper" class="hidden mt-3 relative">
+                    <div id="reader" class="w-full min-h-[210px]"></div>
+                    <p class="text-center text-xs text-slate-400 mt-2">
+                        Vise l'EAN. Coupe la caméra avant d'aller en réserve pour économiser la batterie.
+                    </p>
+                </div>
+
+                <!-- Message d'erreur caméra -->
+                <div id="scanner-error" class="hidden mt-3 p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs leading-relaxed">
+                    <strong class="font-bold block mb-0.5">Caméra indisponible ou bloquée</strong>
+                    Utilise la saisie manuelle ci-dessous (ou ouvre l'appli en HTTPS / sur l'écran d'accueil).
+                </div>
+            </div>
+
+            <!-- Saisie Manuelle Rapide -->
+            <form onsubmit="handleManualSubmit(event)" class="bg-slate-900/90 border border-slate-800 rounded-2xl p-2.5 flex gap-2 shadow-lg">
+                <div class="relative flex-1">
+                    <input 
+                        type="text" 
+                        id="manual-ean-input"
+                        inputmode="numeric" 
+                        pattern="[0-9]*"
+                        autocomplete="off"
+                        placeholder="EAN ou 4 derniers chiffres..." 
+                        class="w-full h-12 pl-3.5 pr-9 rounded-xl bg-slate-950 border border-slate-700/80 text-white font-mono text-base placeholder:font-sans placeholder:text-slate-500 placeholder:text-sm focus:outline-none focus:border-cyan-400 transition"
+                    >
+                    <button type="button" id="btn-clear-input" onclick="clearManualInput()" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300 p-1">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                        </svg>
+                    </button>
+                </div>
+                <button type="submit" aria-label="Ajouter" class="h-12 w-14 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-500/40 text-cyan-400 font-extrabold text-2xl flex items-center justify-center active:scale-95 transition shrink-0">
+                    +
+                </button>
+            </form>
+        </section>
+
+        <!-- SECTION 2 : CHECKLIST UNIFIÉE HAUTE LISIBILITÉ -->
+        <section class="flex flex-col gap-3">
+            <!-- Bannière de complétion quand 100% des produits sont récupérés -->
+            <div id="completion-banner" class="hidden p-4 rounded-2xl bg-emerald-500/15 border border-emerald-500/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-lg">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-emerald-500 text-slate-950 flex items-center justify-center shrink-0 shadow-md shadow-emerald-500/20">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                        </svg>
+                    </div>
+                    <div>
+                        <p class="text-sm font-extrabold text-emerald-300">Tous les produits sont récupérés !</p>
+                        <p class="text-xs text-emerald-200/75">Prêt à retourner en rayon.</p>
+                    </div>
+                </div>
+                <button onclick="openModal('modal-clear')" class="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs shadow-md active:scale-95 transition shrink-0">
+                    Vider la liste
+                </button>
+            </div>
+
+            <div class="flex items-center justify-between px-1">
+                <h2 id="list-section-title" class="text-xs font-bold uppercase tracking-wider text-slate-400">
+                    Liste (0)
+                </h2>
+                <button id="btn-uncheck-all" onclick="uncheckAllItems()" class="hidden text-xs font-bold text-cyan-400 hover:text-cyan-300 active:scale-95 transition flex items-center gap-1">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                    </svg>
+                    Tout décocher
+                </button>
+            </div>
+
+            <!-- Conteneur dynamique des cartes produits -->
+            <div id="items-container" class="flex flex-col gap-3"></div>
+
+            <!-- État vide -->
+            <div id="empty-state" class="py-12 px-6 text-center bg-slate-900/40 border border-dashed border-slate-800 rounded-2xl">
+                <div class="w-12 h-12 rounded-2xl bg-slate-900 border border-slate-800 flex items-center justify-center mx-auto mb-3 text-slate-500">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+                    </svg>
+                </div>
+                <p class="text-sm font-semibold text-slate-300">Aucun produit noté</p>
+                <p class="text-xs text-slate-500 mt-1 max-w-xs mx-auto">
+                    Scanne un code-barres ou tape les 4 derniers chiffres d'un EAN pour préparer ton passage en réserve.
+                </p>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ==================== TOAST NOTIFICATION ==================== -->
+    <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 translate-y-3 transition-all duration-200">
+        <div class="px-4 py-2.5 rounded-full bg-slate-800 border border-cyan-400/50 text-white text-xs font-bold shadow-2xl flex items-center gap-2 whitespace-nowrap">
+            <span class="w-2 h-2 rounded-full bg-cyan-400"></span>
+            <span id="toast-message">Produit ajouté</span>
+        </div>
+    </div>
+
+    <!-- ==================== MODALE CONFIRMATION VIDER LA LISTE ==================== -->
+    <div id="modal-clear" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-4">
+        <div class="w-full max-w-sm bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-2xl">
+            <h3 class="text-base font-extrabold text-white">Vider la liste ?</h3>
+            <p class="text-xs text-slate-400 mt-1.5 leading-relaxed">
+                Tous les produits scannés et leurs notes seront effacés pour repartir à zéro.
+            </p>
+            <div class="grid grid-cols-2 gap-2.5 mt-5">
+                <button onclick="closeModal('modal-clear')" class="py-3 rounded-xl bg-slate-800 text-slate-300 font-bold text-sm">
+                    Annuler
+                </button>
+                <button onclick="clearCurrentList()" class="py-3 rounded-xl bg-rose-500 text-white font-bold text-sm shadow-lg shadow-rose-500/20">
+                    Tout effacer
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== LOGIQUE JAVASCRIPT ==================== -->
+    <script>
+        // Clé unique de stockage localStorage pour la liste active
+        const STORAGE_LIST_KEY = 'jeebolin_current_list';
+
+        // État global
+        let items = [];
+        let html5QrCode = null;
+        let isScanning = false;
+        let torchEnabled = false;
+        let lastScannedCode = null;
+        let lastScanTime = 0;
+        const SCAN_COOLDOWN_MS = 1600; // Anti-rebond 1.6s
+
+        // Contexte Web Audio API pour le bip de confirmation
+        let audioCtx = null;
+
+        // Initialisation au chargement
+        window.addEventListener('DOMContentLoaded', () => {
+            loadState();
+            render();
+
+            const manualInput = document.getElementById('manual-ean-input');
+            const clearBtn = document.getElementById('btn-clear-input');
+            manualInput.addEventListener('input', () => {
+                clearBtn.classList.toggle('hidden', manualInput.value.length === 0);
+            });
+        });
+
+        /**
+         * Charge la liste active depuis localStorage
+         */
+        function loadState() {
+            try {
+                const savedList = localStorage.getItem(STORAGE_LIST_KEY);
+                items = savedList ? JSON.parse(savedList) : [];
+            } catch (e) {
+                console.error('Erreur chargement localStorage:', e);
+                items = [];
+            }
+        }
+
+        /**
+         * Sauvegarde la liste active dans localStorage
+         */
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_LIST_KEY, JSON.stringify(items));
+            } catch (e) {
+                console.error('Erreur sauvegarde localStorage:', e);
+            }
+        }
+
+        /**
+         * Bip sonore synthétisé + vibration haptique
+         */
+        function triggerScanFeedback() {
+            if ('vibrate' in navigator) {
+                try { navigator.vibrate(100); } catch (e) {}
+            }
+
+            try {
+                if (!audioCtx) {
+                    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                }
+                if (audioCtx.state === 'suspended') {
+                    audioCtx.resume();
+                }
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(1046.5, audioCtx.currentTime);
+                gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.12);
+                
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.12);
+            } catch (e) {}
+        }
+
+        /**
+         * Démarre ou arrête le scanner caméra
+         */
+        async function toggleScanner() {
+            if (isScanning) {
+                await stopScanner();
+            } else {
+                await startScanner();
+            }
+        }
+
+        async function startScanner() {
+            const wrapper = document.getElementById('scanner-wrapper');
+            const errorBox = document.getElementById('scanner-error');
+            const btnText = document.getElementById('scanner-btn-text');
+            const btn = document.getElementById('btn-toggle-scanner');
+            const torchBtn = document.getElementById('btn-torch');
+
+            errorBox.classList.add('hidden');
+            wrapper.classList.remove('hidden');
+
+            try {
+                if (!html5QrCode) {
+                    html5QrCode = new Html5Qrcode("reader", {
+                        formatsToSupport: [
+                            Html5QrcodeSupportedFormats.EAN_13,
+                            Html5QrcodeSupportedFormats.EAN_8,
+                            Html5QrcodeSupportedFormats.UPC_A,
+                            Html5QrcodeSupportedFormats.UPC_E,
+                            Html5QrcodeSupportedFormats.CODE_128
+                        ],
+                        verbose: false
+                    });
+                }
+
+                await html5QrCode.start(
+                    { facingMode: "environment" },
+                    {
+                        fps: 12,
+                        qrbox: { width: 260, height: 110 },
+                        aspectRatio: 1.5
+                    },
+                    onScanSuccess,
+                    () => {}
+                );
+
+                isScanning = true;
+                torchEnabled = false;
+                btnText.textContent = "Arrêter la caméra";
+                btn.classList.remove('from-cyan-400', 'to-cyan-500', 'text-slate-950');
+                btn.classList.add('bg-slate-800', 'text-rose-400', 'border', 'border-rose-500/40');
+
+                // Vérifie si la torche est disponible sur ce capteur
+                try {
+                    const capabilities = html5QrCode.getRunningTrackCameraCapabilities();
+                    if (capabilities && capabilities.torchFeature && capabilities.torchFeature().isSupported()) {
+                        torchBtn.classList.remove('hidden');
+                    }
+                } catch (e) {
+                    torchBtn.classList.add('hidden');
+                }
+            } catch (err) {
+                console.warn("Caméra non accessible:", err);
+                wrapper.classList.add('hidden');
+                errorBox.classList.remove('hidden');
+                isScanning = false;
+            }
+        }
+
+        async function stopScanner() {
+            const wrapper = document.getElementById('scanner-wrapper');
+            const btnText = document.getElementById('scanner-btn-text');
+            const btn = document.getElementById('btn-toggle-scanner');
+            const torchBtn = document.getElementById('btn-torch');
+
+            if (html5QrCode && isScanning) {
+                try {
+                    await html5QrCode.stop();
+                } catch (e) {
+                    console.warn("Erreur arrêt scanner:", e);
+                }
+            }
+
+            isScanning = false;
+            torchEnabled = false;
+            wrapper.classList.add('hidden');
+            torchBtn.classList.add('hidden');
+            torchBtn.classList.remove('bg-amber-400/20', 'border-amber-400', 'text-amber-300');
+            btnText.textContent = "Scanner un code-barres";
+            btn.classList.add('from-cyan-400', 'to-cyan-500', 'text-slate-950');
+            btn.classList.remove('bg-slate-800', 'text-rose-400', 'border', 'border-rose-500/40');
+        }
+
+        /**
+         * Active / désactive le flash LED si supporté
+         */
+        async function toggleTorch() {
+            if (!html5QrCode || !isScanning) return;
+            const torchBtn = document.getElementById('btn-torch');
+            try {
+                const trackCaps = html5QrCode.getRunningTrackCameraCapabilities();
+                const torch = trackCaps.torchFeature();
+                torchEnabled = !torchEnabled;
+                await torch.apply(torchEnabled);
+                torchBtn.classList.toggle('bg-amber-400/20', torchEnabled);
+                torchBtn.classList.toggle('border-amber-400', torchEnabled);
+                torchBtn.classList.toggle('text-amber-300', torchEnabled);
+            } catch (e) {
+                console.warn("Impossible d'activer la torche:", e);
+            }
+        }
+
+        /**
+         * Callback de lecture réussie d'un code-barres
+         */
+        function onScanSuccess(decodedText) {
+            const now = Date.now();
+            const cleanCode = decodedText.trim();
+
+            if (cleanCode === lastScannedCode && (now - lastScanTime) < SCAN_COOLDOWN_MS) {
+                return;
+            }
+
+            lastScannedCode = cleanCode;
+            lastScanTime = now;
+
+            triggerScanFeedback();
+            addOrIncrementProduct(cleanCode);
+        }
+
+        /**
+         * Ajout manuel depuis le champ texte
+         */
+        function handleManualSubmit(e) {
+            e.preventDefault();
+            const input = document.getElementById('manual-ean-input');
+            const code = input.value.replace(/\s+/g, '').trim();
+
+            if (!code) return;
+
+            addOrIncrementProduct(code);
+            input.value = '';
+            document.getElementById('btn-clear-input').classList.add('hidden');
+        }
+
+        function clearManualInput() {
+            const input = document.getElementById('manual-ean-input');
+            input.value = '';
+            document.getElementById('btn-clear-input').classList.add('hidden');
+            input.focus();
+        }
+
+        /**
+         * Ajoute un produit ou incrémente sa quantité s'il est déjà dans la liste non cochée
+         */
+        function addOrIncrementProduct(ean) {
+            const existingIndex = items.findIndex(item => item.ean === ean && !item.picked);
+            let targetId = null;
+
+            if (existingIndex !== -1) {
+                items[existingIndex].qty += 1;
+                items[existingIndex].updatedAt = Date.now();
+                targetId = items[existingIndex].id;
+
+                const [movedItem] = items.splice(existingIndex, 1);
+                items.unshift(movedItem);
+
+                showToast(`+1 ajouté (${movedItem.qty} au total)`);
+            } else {
+                const newItem = {
+                    id: 'item_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6),
+                    ean: ean,
+                    note: '',
+                    qty: 1,
+                    picked: false,
+                    updatedAt: Date.now()
+                };
+                items.unshift(newItem);
+                targetId = newItem.id;
+
+                showToast(`EAN ${ean} ajouté`);
+            }
+
+            saveState();
+            render(targetId);
+        }
+
+        /**
+         * Modifie la quantité (+1 / -1)
+         */
+        function updateQuantity(id, delta) {
+            const index = items.findIndex(i => i.id === id);
+            if (index === -1) return;
+
+            items[index].qty += delta;
+            if (items[index].qty <= 0) {
+                items.splice(index, 1);
+            }
+            saveState();
+            render();
+        }
+
+        /**
+         * Met à jour la petite note éphémère de la ligne
+         */
+        function updateItemNote(id, newNote) {
+            const item = items.find(i => i.id === id);
+            if (!item) return;
+
+            item.note = newNote.trim();
+            saveState();
+        }
+
+        /**
+         * Supprime une ligne
+         */
+        function deleteItem(id) {
+            items = items.filter(i => i.id !== id);
+            saveState();
+            render();
+        }
+
+        /**
+         * Coche / Décoche un article comme récupéré
+         */
+        function togglePicked(id) {
+            const item = items.find(i => i.id === id);
+            if (!item) return;
+
+            item.picked = !item.picked;
+            if ('vibrate' in navigator) {
+                try { navigator.vibrate(item.picked ? 50 : 25); } catch (e) {}
+            }
+            saveState();
+            render();
+        }
+
+        /**
+         * Décoche tous les articles récupérés d'un seul coup
+         */
+        function uncheckAllItems() {
+            items.forEach(item => {
+                item.picked = false;
+            });
+            saveState();
+            render();
+            showToast('Tous les produits ont été décochés');
+        }
+            saveState();
+            render();
+        }
+
+        /**
+         * Formate l'EAN : premiers chiffres atténués, 4 DERNIERS CHIFFRES géants et très contrastés
+         */
+        function formatEanHighlighted(ean) {
+            const safeEan = escapeHtml(ean);
+            if (safeEan.length <= 4) {
+                return `<span class="text-cyan-300 font-extrabold text-2xl sm:text-3xl tracking-wide bg-cyan-400/15 px-2 py-0.5 rounded-lg border border-cyan-400/30">${safeEan}</span>`;
+            }
+            const prefix = safeEan.slice(0, -4);
+            const lastFour = safeEan.slice(-4);
+            return `
+                <span class="text-slate-500 text-sm sm:text-base font-medium tracking-tight">${prefix}</span><span class="text-cyan-300 font-extrabold text-2xl sm:text-3xl tracking-wide bg-cyan-400/15 px-2 py-0.5 rounded-lg border border-cyan-400/30 ml-1">${lastFour}</span>
+            `;
+        }
+
+        /**
+         * Rendu complet de la checklist unifiée
+         */
+        function render(highlightId = null) {
+            const container = document.getElementById('items-container');
+            const emptyState = document.getElementById('empty-state');
+            const listTitle = document.getElementById('list-section-title');
+            const uncheckAllBtn = document.getElementById('btn-uncheck-all');
+            const progressBadge = document.getElementById('progress-badge-text');
+            const progressWrapper = document.getElementById('header-progress-wrapper');
+            const progressBar = document.getElementById('header-progress-bar');
+            const completionBanner = document.getElementById('completion-banner');
+            const headerClearBtn = document.getElementById('btn-header-clear');
+
+            const unpickedItems = items.filter(i => !i.picked);
+            const pickedItems = items.filter(i => i.picked);
+            const totalUnits = items.reduce((sum, i) => sum + i.qty, 0);
+            const pickedUnits = pickedItems.reduce((sum, i) => sum + i.qty, 0);
+            const remainingUnits = unpickedItems.reduce((sum, i) => sum + i.qty, 0);
+
+            progressBadge.textContent = `${pickedUnits} / ${totalUnits}`;
+            headerClearBtn.disabled = items.length === 0;
+
+            if (items.length === 0) {
+                container.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                progressWrapper.classList.add('hidden');
+                completionBanner.classList.add('hidden');
+                uncheckAllBtn.classList.add('hidden');
+                listTitle.textContent = 'Liste (0)';
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            progressWrapper.classList.remove('hidden');
+
+            const percent = totalUnits > 0 ? Math.round((pickedUnits / totalUnits) * 100) : 0;
+            progressBar.style.width = `${percent}%`;
+
+            // Afficher la bannière de succès si tout est coché
+            if (unpickedItems.length === 0 && pickedItems.length > 0) {
+                completionBanner.classList.remove('hidden');
+                listTitle.textContent = `Terminé (${pickedUnits} art.)`;
+            } else {
+                completionBanner.classList.add('hidden');
+                listTitle.textContent = `À prendre (${unpickedItems.length} réf. • ${remainingUnits} art.)`;
+            }
+
+            // Bouton "Tout décocher" visible dès qu'au moins 1 produit est coché
+            uncheckAllBtn.classList.toggle('hidden', pickedItems.length === 0);
+
+            // Construction de la liste : articles à récupérer en haut, séparateur, puis articles récupérés en bas
+            let html = unpickedItems.map(item => renderUnifiedCard(item, item.id === highlightId)).join('');
+
+            if (pickedItems.length > 0 && unpickedItems.length > 0) {
+                html += `
+                    <div class="flex items-center gap-3 my-1">
+                        <div class="h-px flex-1 bg-slate-800"></div>
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-400/80">
+                            Déjà récupérés (${pickedItems.length})
+                        </span>
+                        <div class="h-px flex-1 bg-slate-800"></div>
+                    </div>
+                `;
+            }
+
+            html += pickedItems.map(item => renderUnifiedCard(item, false)).join('');
+            container.innerHTML = html;
+        }
+
+        /**
+         * Carte produit unifiée : Zone principale cliquable au pouce + EAN grand format + Note rapide + Quantité
+         */
+        function renderUnifiedCard(item, shouldFlash) {
+            const flashClass = shouldFlash ? 'animate-flash-cyan' : '';
+
+            if (item.picked) {
+                return `
+                    <div class="bg-slate-900/40 border border-emerald-500/20 rounded-2xl p-3 flex items-center justify-between gap-2.5 opacity-60 transition">
+                        <button onclick="togglePicked('${item.id}')" aria-label="Décocher cet article" class="flex items-center gap-3 min-w-0 flex-1 text-left py-1 active:scale-[0.98] transition">
+                            <div class="w-9 h-9 rounded-xl bg-emerald-500 text-slate-950 flex items-center justify-center shrink-0 shadow-sm shadow-emerald-500/20">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                                </svg>
+                            </div>
+                            <div class="min-w-0 flex-1">
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <span class="font-mono text-base text-slate-400 line-through">${escapeHtml(item.ean)}</span>
+                                    <span class="px-2 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-[10px] font-extrabold uppercase tracking-wide">
+                                        Récupéré
+                                    </span>
+                                </div>
+                                ${item.note ? `<div class="text-xs text-slate-500 truncate line-through mt-0.5">${escapeHtml(item.note)}</div>` : ''}
+                            </div>
+                        </button>
+
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <span class="px-2.5 py-1 rounded-lg bg-slate-800/90 text-slate-300 font-mono font-bold text-sm">
+                                ×${item.qty}
+                            </span>
+                            <button onclick="deleteItem('${item.id}')" aria-label="Supprimer" class="w-9 h-9 rounded-xl text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 flex items-center justify-center transition">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }
+
+            return `
+                <div class="bg-slate-900/95 border border-slate-800 rounded-2xl p-3.5 shadow-lg transition ${flashClass}">
+                    <!-- Ligne principale : Toute la zone gauche est cliquable au pouce pour cocher -->
+                    <div class="flex items-center justify-between gap-2">
+                        <button onclick="togglePicked('${item.id}')" aria-label="Marquer comme récupéré" class="flex items-center gap-3 min-w-0 flex-1 text-left py-0.5 group active:scale-[0.98] transition">
+                            <div class="w-10 h-10 rounded-xl border-2 border-slate-600 group-hover:border-emerald-400 bg-slate-950 flex items-center justify-center shrink-0 transition">
+                                <svg class="w-5 h-5 text-slate-700 group-hover:text-emerald-400/60 transition" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                                </svg>
+                            </div>
+                            <div class="font-mono flex items-baseline flex-wrap">
+                                ${formatEanHighlighted(item.ean)}
+                            </div>
+                        </button>
+
+                        <button onclick="deleteItem('${item.id}')" aria-label="Supprimer" class="w-9 h-9 rounded-xl text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 flex items-center justify-center shrink-0 transition">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                            </svg>
+                        </button>
+                    </div>
+
+                    <!-- Ligne secondaire : Note éphémère + Contrôles quantité isolés -->
+                    <div class="mt-3 flex items-center gap-2">
+                        <input 
+                            type="text" 
+                            value="${escapeHtml(item.note || '')}" 
+                            onchange="updateItemNote('${item.id}', this.value)"
+                            placeholder="Note rapide : ex. noir, expo..."
+                            class="flex-1 min-w-0 h-10 px-3 rounded-xl bg-slate-950/90 border border-slate-800 text-xs text-amber-200 placeholder:text-slate-600 focus:outline-none focus:border-cyan-500/60 transition"
+                        >
+
+                        <div class="flex items-center gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800 shrink-0">
+                            <button onclick="updateQuantity('${item.id}', -1)" aria-label="Diminuer" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-base flex items-center justify-center active:scale-90 transition">
+                                −
+                            </button>
+                            <span class="w-8 text-center font-mono font-extrabold text-base text-white">
+                                ${item.qty}
+                            </span>
+                            <button onclick="updateQuantity('${item.id}', 1)" aria-label="Augmenter" class="w-8 h-8 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-500/30 text-cyan-400 font-bold text-base flex items-center justify-center active:scale-90 transition">
+                                +
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        /**
+         * Vide la liste en cours
+         */
+        function clearCurrentList() {
+            items = [];
+            saveState();
+            closeModal('modal-clear');
+            render();
+            showToast('Liste vidée');
+        }
+
+        // Gestion modale & Toast
+        function openModal(id) {
+            document.getElementById(id).classList.remove('hidden');
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).classList.add('hidden');
+        }
+
+        let toastTimeout = null;
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            const toastMsg = document.getElementById('toast-message');
+            toastMsg.textContent = msg;
+
+            toast.classList.remove('opacity-0', 'translate-y-3');
+            toast.classList.add('opacity-100', 'translate-y-0');
+
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-3');
+                toast.classList.remove('opacity-100', 'translate-y-0');
+            }, 2200);
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+    </script>
+</body>
+</html>
