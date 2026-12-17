@@ -3,11 +3,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <meta name="theme-color" content="#020617">
+    <meta name="theme-color" content="#0f172a">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="Jeebolin">
-    <title>Jeebolin v3 — Mémo Scan & Réserve</title>
+    <title>Jeebolin v5 — Mémo Scan & Réserve</title>
 
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -17,8 +17,11 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
 
-    <!-- Librairie ZXing chargée en asynchrone non-bloquant (fallback si BarcodeDetector natif absent) -->
+    <!-- Librairie ZXing (fallback automatique si BarcodeDetector natif absent) -->
     <script src="https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js" async></script>
+
+    <!-- Librairie JsBarcode pour générer les codes-barres scannables (CAROline / douchette) -->
+    <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js" async></script>
 
     <script>
         tailwind.config = {
@@ -30,12 +33,12 @@
                         mono: ['JetBrains Mono', 'monospace'],
                     },
                     animation: {
-                        'flash-cyan': 'flashCyan 0.8s ease-out',
+                        'flash-blue': 'flashBlue 0.8s ease-out',
                     },
                     keyframes: {
-                        flashCyan: {
-                            '0%': { backgroundColor: 'rgba(34, 211, 238, 0.32)', transform: 'scale(1.01)' },
-                            '100%': { backgroundColor: 'rgba(15, 23, 42, 0.95)', transform: 'scale(1)' },
+                        flashBlue: {
+                            '0%': { backgroundColor: 'rgba(59, 130, 246, 0.28)', transform: 'scale(1.01)' },
+                            '100%': { backgroundColor: 'rgba(30, 41, 59, 0.95)', transform: 'scale(1)' },
                         }
                     }
                 }
@@ -45,7 +48,7 @@
 
     <style>
         body {
-            background-color: #020617;
+            background-color: #0f172a;
             color: #f8fafc;
             -webkit-tap-highlight-color: transparent;
             overscroll-behavior-y: none;
@@ -56,41 +59,41 @@
             height: 240px;
             object-fit: cover;
             border-radius: 0.875rem;
-            background: #020617;
+            background: #0f172a;
             display: block;
         }
     </style>
 </head>
-<body class="min-h-screen flex flex-col bg-slate-950 text-slate-100 font-sans selection:bg-cyan-500 selection:text-slate-950">
+<body class="min-h-screen flex flex-col bg-[#0f172a] text-slate-100 font-sans selection:bg-blue-500 selection:text-white">
 
-    <!-- ==================== BANDEAU D'ERREUR GLOBAL (JAMAIS DE SILENCE) ==================== -->
+    <!-- ==================== BANDEAU D'ERREUR VISIBLE GLOBAL ==================== -->
     <div id="global-js-error" class="hidden sticky top-0 z-50 bg-rose-600 text-white px-4 py-2.5 text-xs font-medium shadow-lg">
         <div class="max-w-lg mx-auto flex items-start justify-between gap-2">
             <div>
                 <strong class="font-extrabold uppercase tracking-wider block">Erreur détectée :</strong>
                 <span id="global-js-error-text" class="font-mono break-all"></span>
             </div>
-            <button type="button" onclick="document.getElementById('global-js-error').classList.add('hidden')" class="px-2 py-1 bg-rose-800 rounded-lg font-bold shrink-0">
+            <button type="button" onclick="document.getElementById('global-js-error').classList.add('hidden')" class="px-2.5 py-1 bg-rose-800 hover:bg-rose-900 rounded-lg font-bold shrink-0">
                 OK
             </button>
         </div>
     </div>
 
-    <!-- ==================== HEADER STICKY UNIFIÉ ==================== -->
-    <header class="sticky top-0 z-30 bg-slate-950/95 backdrop-blur-md border-b border-slate-800/80 px-4 py-3">
+    <!-- ==================== EN-TÊTE STICKY ==================== -->
+    <header class="sticky top-0 z-30 bg-[#0f172a]/95 backdrop-blur-md border-b border-slate-800 px-4 py-3">
         <div class="max-w-lg mx-auto flex flex-col gap-2.5">
             <div class="flex items-center justify-between gap-2">
-                <!-- Identité Jeebolin + Badge v3 -->
+                <!-- Identité Jeebolin + Badge v5 -->
                 <div class="flex items-center gap-2.5">
-                    <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-400 to-blue-600 flex items-center justify-center shadow-lg shadow-cyan-500/20 shrink-0">
-                        <svg class="w-5 h-5 text-slate-950" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                    <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-500 to-emerald-500 flex items-center justify-center shadow-lg shadow-blue-500/20 shrink-0">
+                        <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M3 7V5a2 2 0 012-2h2m10 0h2a2 2 0 012 2v2m0 10v2a2 2 0 01-2 2h-2M7 21H5a2 2 0 01-2-2v-2M7 12h10M9 8v8m3-8v8m3-8v8" />
                         </svg>
                     </div>
                     <div>
                         <div class="flex items-center gap-1.5">
                             <h1 class="text-lg font-extrabold tracking-tight text-white leading-none">Jeebolin</h1>
-                            <span class="px-1.5 py-0.5 rounded-md bg-cyan-500/20 border border-cyan-400/40 text-cyan-300 font-mono text-[10px] font-extrabold leading-none">v3</span>
+                            <span class="px-2 py-0.5 rounded-full bg-blue-500/20 border border-blue-400/40 text-blue-300 font-mono text-[10px] font-extrabold leading-none">v5</span>
                         </div>
                         <span class="text-[11px] font-medium text-slate-400">Mémo Réserve</span>
                     </div>
@@ -98,7 +101,7 @@
 
                 <!-- Compteur avancement + Bouton Vider la liste -->
                 <div class="flex items-center gap-2">
-                    <div class="px-3 py-1.5 rounded-full bg-slate-900 border border-slate-700/80 flex items-center gap-1.5">
+                    <div class="px-3 py-1.5 rounded-full bg-[#1e293b] border border-slate-700 flex items-center gap-1.5">
                         <span id="progress-badge-text" class="text-xs font-extrabold text-emerald-400 font-mono">0 / 0</span>
                         <span class="text-[11px] font-medium text-slate-300">récupérés</span>
                     </div>
@@ -113,9 +116,9 @@
                 </div>
             </div>
 
-            <!-- Barre de progression visuelle -->
-            <div id="header-progress-wrapper" class="hidden w-full bg-slate-900 h-2 rounded-full overflow-hidden border border-slate-800/80">
-                <div id="header-progress-bar" class="h-full bg-gradient-to-r from-cyan-400 to-emerald-400 transition-all duration-300 ease-out" style="width: 0%"></div>
+            <!-- Barre de progression fluide -->
+            <div id="header-progress-wrapper" class="hidden w-full bg-[#1e293b] h-2 rounded-full overflow-hidden border border-slate-700/80">
+                <div id="header-progress-bar" class="h-full bg-gradient-to-r from-blue-500 to-emerald-500 transition-all duration-300 ease-out" style="width: 0%"></div>
             </div>
         </div>
     </header>
@@ -123,64 +126,58 @@
     <!-- ==================== CONTENU PRINCIPAL ==================== -->
     <main class="flex-1 w-full max-w-lg mx-auto px-4 pt-4 pb-24 flex flex-col gap-4">
 
-        <!-- SECTION 1 : DOUBLE SCANNER (DIRECT + PHOTO MACRO iOS) & SAISIE RAPIDE -->
+        <!-- SECTION 1 : SCANNER EN DIRECT (BOUTON UNIQUE PLEINE LARGEUR) & SAISIE MANUELLE -->
         <section class="flex flex-col gap-3">
-            <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3 shadow-xl flex flex-col gap-2.5">
-                <!-- Deux boutons côte à côte garantis fonctionnels sur iPhone -->
-                <div class="grid grid-cols-2 gap-2">
-                    <!-- Bouton 1 : Caméra en direct -->
-                    <button type="button" id="btn-toggle-scanner" onclick="toggleScanner()" class="py-3.5 px-3 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 bg-gradient-to-r from-cyan-400 to-cyan-500 text-slate-950 shadow-lg shadow-cyan-500/20 active:scale-[0.98] transition">
-                        <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
-                        </svg>
-                        <span id="scanner-btn-text" class="truncate">Scanner en direct</span>
-                    </button>
-
-                    <!-- Bouton 2 : Photo native iOS (contourne toutes restrictions Safari/PWA + autofocus macro) -->
-                    <label id="label-photo-scan" for="photo-barcode-input" class="cursor-pointer py-3.5 px-3 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 bg-slate-800 hover:bg-slate-750 border border-slate-700 text-cyan-300 shadow-md active:scale-[0.98] transition select-none">
-                        <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
-                        </svg>
-                        <span id="photo-btn-text" class="truncate">Photo code-barres</span>
-                    </label>
-                    <input type="file" id="photo-barcode-input" accept="image/*" capture="environment" class="hidden" onchange="handlePhotoCapture(event)">
-                </div>
+            <div class="bg-[#1e293b] border border-slate-700/80 rounded-2xl p-3 shadow-xl flex flex-col gap-2.5">
+                <!-- Bouton unique pleine largeur pour le scan en direct -->
+                <button type="button" id="btn-toggle-scanner" onclick="toggleScanner()" class="w-full py-3.5 px-4 rounded-xl font-bold text-sm flex items-center justify-center gap-2 bg-blue-500 hover:bg-blue-400 text-white shadow-lg shadow-blue-500/25 active:scale-[0.98] transition">
+                    <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                    </svg>
+                    <span id="scanner-btn-text" class="truncate">Scanner en direct</span>
+                </button>
 
                 <!-- Zone vidéo caméra en direct -->
                 <div id="scanner-wrapper" class="hidden relative">
-                    <div class="relative rounded-2xl overflow-hidden bg-slate-950 border border-slate-800">
+                    <div class="relative rounded-2xl overflow-hidden bg-[#0f172a] border border-slate-700">
                         <video id="scanner-video" playsinline webkit-playsinline muted autoplay></video>
                         <!-- Cadre de visée -->
                         <div class="pointer-events-none absolute inset-0 flex items-center justify-center">
-                            <div class="w-64 h-28 border-2 border-cyan-400/85 rounded-xl shadow-[0_0_0_9999px_rgba(2,6,23,0.45)] relative">
-                                <div class="absolute inset-x-3 top-1/2 -translate-y-1/2 h-0.5 bg-rose-500/85 shadow-[0_0_8px_rgba(244,63,94,0.9)]"></div>
+                            <div class="w-64 h-28 border-2 border-blue-400/90 rounded-xl shadow-[0_0_0_9999px_rgba(15,23,42,0.45)] relative">
+                                <div class="absolute inset-x-3 top-1/2 -translate-y-1/2 h-0.5 bg-rose-500/90 shadow-[0_0_8px_rgba(244,63,94,0.9)]"></div>
                             </div>
                         </div>
+                        <!-- Bouton torche (affiché uniquement si supporté par la caméra) -->
+                        <button type="button" id="btn-torch" onclick="toggleTorch()" aria-label="Activer la torche" class="hidden absolute top-2.5 right-2.5 px-2.5 py-1.5 rounded-xl bg-[#0f172a]/85 border border-slate-600 text-amber-300 text-xs font-bold flex items-center gap-1.5 shadow-lg active:scale-95 transition">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                            </svg>
+                            <span id="torch-btn-text">Torche</span>
+                        </button>
                     </div>
-                    <p id="scanner-engine-label" class="text-center text-[11px] text-slate-400 mt-2">
-                        Vise le code-barres à plat. Si le focus floute de près, utilise « Photo code-barres ».
+                    <p class="text-center text-[11px] text-slate-400 mt-2">
+                        Vise le code-barres à plat. Une boîte de validation s'affichera avant l'ajout.
                     </p>
                 </div>
 
                 <!-- Message d'erreur / diagnostic caméra -->
-                <div id="scanner-error" class="hidden p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs leading-relaxed">
+                <div id="scanner-error" class="hidden p-3 rounded-xl bg-rose-500/15 border border-rose-500/40 text-rose-200 text-xs leading-relaxed">
                     <strong id="scanner-error-title" class="font-bold block mb-0.5">Info caméra</strong>
-                    <span id="scanner-error-detail">Utilise « Photo code-barres » ou la saisie manuelle ci-dessous.</span>
+                    <span id="scanner-error-detail">Utilise la saisie manuelle ci-dessous.</span>
                 </div>
             </div>
 
-            <!-- Saisie Manuelle Rapide -->
-            <form onsubmit="handleManualSubmit(event)" class="bg-slate-900/90 border border-slate-800 rounded-2xl p-2.5 flex gap-2 shadow-lg">
+            <!-- Saisie manuelle rapide (ajout direct sans boîte de validation) -->
+            <form onsubmit="handleManualSubmit(event)" class="bg-[#1e293b] border border-slate-700/80 rounded-2xl p-2.5 flex gap-2 shadow-lg">
                 <div class="relative flex-1">
-                    <input 
-                        type="text" 
+                    <input
+                        type="text"
                         id="manual-ean-input"
-                        inputmode="numeric" 
+                        inputmode="numeric"
                         pattern="[0-9]*"
                         autocomplete="off"
-                        placeholder="EAN ou 4 derniers chiffres..." 
-                        class="w-full h-12 pl-3.5 pr-9 rounded-xl bg-slate-950 border border-slate-700/80 text-white font-mono text-base placeholder:font-sans placeholder:text-slate-500 placeholder:text-sm focus:outline-none focus:border-cyan-400 transition"
+                        placeholder="Saisir EAN ou 4 derniers chiffres..."
+                        class="w-full h-12 pl-3.5 pr-9 rounded-xl bg-[#0f172a] border border-slate-700 text-white font-mono text-base placeholder:font-sans placeholder:text-slate-500 placeholder:text-sm focus:outline-none focus:border-blue-400 transition"
                     >
                     <button type="button" id="btn-clear-input" onclick="clearManualInput()" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300 p-1">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
@@ -188,7 +185,7 @@
                         </svg>
                     </button>
                 </div>
-                <button type="submit" class="h-12 px-4 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-500/40 text-cyan-300 font-extrabold text-sm flex items-center justify-center active:scale-95 transition shrink-0">
+                <button type="submit" class="h-12 px-4 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 font-extrabold text-sm flex items-center justify-center active:scale-95 transition shrink-0">
                     Ajouter
                 </button>
             </form>
@@ -196,20 +193,20 @@
 
         <!-- SECTION 2 : CHECKLIST UNIFIÉE HAUTE LISIBILITÉ -->
         <section class="flex flex-col gap-3">
-            <!-- Bannière de complétion à 100% -->
+            <!-- Bannière verte de complétion à 100% -->
             <div id="completion-banner" class="hidden p-4 rounded-2xl bg-emerald-500/15 border border-emerald-500/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-lg">
                 <div class="flex items-center gap-3">
-                    <div class="w-10 h-10 rounded-xl bg-emerald-500 text-slate-950 flex items-center justify-center shrink-0 shadow-md shadow-emerald-500/20">
+                    <div class="w-10 h-10 rounded-xl bg-[#10b981] text-[#0f172a] flex items-center justify-center shrink-0 shadow-md shadow-emerald-500/25">
                         <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
                         </svg>
                     </div>
                     <div>
                         <p class="text-sm font-extrabold text-emerald-300">Tous les produits sont récupérés !</p>
-                        <p class="text-xs text-emerald-200/75">Prêt à retourner en rayon.</p>
+                        <p class="text-xs text-emerald-200/80">Prêt à retourner en rayon.</p>
                     </div>
                 </div>
-                <button type="button" onclick="openModal('modal-clear')" class="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs shadow-md active:scale-95 transition shrink-0">
+                <button type="button" onclick="openModal('modal-clear')" class="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-[#10b981] hover:bg-emerald-400 text-[#0f172a] font-extrabold text-xs shadow-md active:scale-95 transition shrink-0">
                     Vider la liste
                 </button>
             </div>
@@ -218,7 +215,7 @@
                 <h2 id="list-section-title" class="text-xs font-bold uppercase tracking-wider text-slate-400">
                     Liste (0)
                 </h2>
-                <button type="button" id="btn-uncheck-all" onclick="uncheckAllItems()" class="hidden text-xs font-bold text-cyan-400 hover:text-cyan-300 active:scale-95 transition flex items-center gap-1">
+                <button type="button" id="btn-uncheck-all" onclick="uncheckAllItems()" class="hidden text-xs font-bold text-blue-400 hover:text-blue-300 active:scale-95 transition flex items-center gap-1">
                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
                     </svg>
@@ -230,15 +227,15 @@
             <div id="items-container" class="flex flex-col gap-3"></div>
 
             <!-- État vide -->
-            <div id="empty-state" class="py-12 px-6 text-center bg-slate-900/40 border border-dashed border-slate-800 rounded-2xl">
-                <div class="w-12 h-12 rounded-2xl bg-slate-900 border border-slate-800 flex items-center justify-center mx-auto mb-3 text-slate-500">
+            <div id="empty-state" class="py-12 px-6 text-center bg-[#1e293b]/50 border border-dashed border-slate-700 rounded-2xl">
+                <div class="w-12 h-12 rounded-2xl bg-[#1e293b] border border-slate-700 flex items-center justify-center mx-auto mb-3 text-slate-400">
                     <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
                     </svg>
                 </div>
-                <p class="text-sm font-semibold text-slate-300">Aucun produit noté</p>
-                <p class="text-xs text-slate-500 mt-1 max-w-xs mx-auto">
-                    Scanne un code-barres (en direct ou en photo) ou tape les 4 derniers chiffres d'un EAN pour préparer ton passage en réserve.
+                <p class="text-sm font-semibold text-slate-200">Aucun produit noté</p>
+                <p class="text-xs text-slate-400 mt-1 max-w-xs mx-auto">
+                    Scanne un code-barres en direct ou saisis les 4 derniers chiffres d'un EAN pour préparer ton passage en réserve.
                 </p>
             </div>
         </section>
@@ -247,33 +244,143 @@
 
     <!-- ==================== TOAST NOTIFICATION ==================== -->
     <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 translate-y-3 transition-all duration-200">
-        <div class="px-4 py-2.5 rounded-full bg-slate-800 border border-cyan-400/50 text-white text-xs font-bold shadow-2xl flex items-center gap-2 whitespace-nowrap">
-            <span class="w-2 h-2 rounded-full bg-cyan-400"></span>
+        <div class="px-4 py-2.5 rounded-full bg-[#1e293b] border border-blue-400/50 text-white text-xs font-bold shadow-2xl flex items-center gap-2 whitespace-nowrap">
+            <span class="w-2 h-2 rounded-full bg-[#10b981]"></span>
             <span id="toast-message">Produit ajouté</span>
         </div>
     </div>
 
     <!-- ==================== MODALE CONFIRMATION VIDER LA LISTE ==================== -->
-    <div id="modal-clear" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-4">
-        <div class="w-full max-w-sm bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-2xl">
-            <h3 class="text-base font-extrabold text-white">Vider la liste ?</h3>
-            <p class="text-xs text-slate-400 mt-1.5 leading-relaxed">
-                Tous les produits scannés et leurs notes seront effacés pour repartir à zéro.
-            </p>
-            <div class="grid grid-cols-2 gap-2.5 mt-5">
-                <button type="button" onclick="closeModal('modal-clear')" class="py-3 rounded-xl bg-slate-800 text-slate-300 font-bold text-sm">
+    <div id="modal-clear" onclick="if(event.target === this) closeModal('modal-clear')" class="hidden fixed inset-0 z-50 bg-[#0f172a]/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="w-full max-w-sm bg-[#1e293b] border border-slate-700 rounded-3xl p-5 shadow-2xl flex flex-col gap-4">
+            <div class="flex items-start gap-3">
+                <div class="w-10 h-10 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-400 flex items-center justify-center shrink-0">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                    </svg>
+                </div>
+                <div>
+                    <h3 class="text-base font-extrabold text-white">Vider la liste ?</h3>
+                    <p class="text-xs text-slate-300 mt-1">
+                        Tous les EAN et notes de cette tournée seront effacés définitivement.
+                    </p>
+                </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+                <button type="button" onclick="closeModal('modal-clear')" class="py-3 rounded-xl bg-[#0f172a] hover:bg-slate-800 border border-slate-700 text-slate-200 font-bold text-sm active:scale-[0.98] transition">
                     Annuler
                 </button>
-                <button type="button" onclick="clearCurrentList()" class="py-3 rounded-xl bg-rose-500 text-white font-bold text-sm shadow-lg shadow-rose-500/20">
-                    Tout effacer
+                <button type="button" onclick="clearCurrentList()" class="py-3 rounded-xl bg-rose-500 hover:bg-rose-400 text-white font-extrabold text-sm shadow-lg shadow-rose-500/20 active:scale-[0.98] transition">
+                    Vider
                 </button>
             </div>
         </div>
     </div>
 
+    <!-- ==================== MODALE BOÎTE DE VALIDATION DE SCAN ==================== -->
+    <div id="modal-scan-confirm" class="hidden fixed inset-0 z-50 bg-[#0f172a]/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-4">
+        <div class="w-full max-w-sm bg-[#1e293b] border border-slate-600 rounded-3xl p-5 shadow-2xl flex flex-col gap-4">
+            <div class="flex items-start justify-between gap-2">
+                <div>
+                    <p class="text-[11px] font-bold uppercase tracking-wider text-blue-400">Code détecté</p>
+                    <div id="scan-confirm-ean" class="font-mono mt-1 flex items-baseline flex-wrap"></div>
+                </div>
+                <span id="scan-confirm-status-badge" class="px-2.5 py-1 rounded-full text-[11px] font-extrabold shrink-0"></span>
+            </div>
+
+            <!-- Sélecteur de quantité + Note rapide -->
+            <div class="flex flex-col gap-2.5 bg-[#0f172a]/85 border border-slate-700 rounded-2xl p-3">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-bold text-slate-300">Quantité à ajouter</span>
+                    <div class="flex items-center gap-1.5 bg-[#1e293b] p-1 rounded-xl border border-slate-700">
+                        <button type="button" onclick="adjustScanConfirmQty(-1)" aria-label="Diminuer la quantité" class="w-9 h-9 rounded-lg bg-slate-700 hover:bg-slate-600 text-white font-bold text-lg flex items-center justify-center active:scale-90 transition">
+                            −
+                        </button>
+                        <span id="scan-confirm-qty" class="w-9 text-center font-mono font-extrabold text-lg text-white">1</span>
+                        <button type="button" onclick="adjustScanConfirmQty(1)" aria-label="Augmenter la quantité" class="w-9 h-9 rounded-lg bg-blue-500/25 hover:bg-blue-500/35 border border-blue-400/40 text-blue-300 font-bold text-lg flex items-center justify-center active:scale-90 transition">
+                            +
+                        </button>
+                    </div>
+                </div>
+                <input
+                    type="text"
+                    id="scan-confirm-note"
+                    placeholder="Note rapide (ex: noir, expo, vitrine)..."
+                    class="w-full h-11 px-3 rounded-xl bg-[#1e293b] border border-slate-700 text-xs text-amber-200 placeholder:text-slate-500 focus:outline-none focus:border-blue-400 transition"
+                >
+            </div>
+
+            <!-- Actions Annuler / Ajouter -->
+            <div class="grid grid-cols-2 gap-2.5">
+                <button type="button" onclick="cancelScanConfirmation()" class="py-3.5 rounded-xl bg-[#0f172a] hover:bg-slate-800 border border-slate-700 text-slate-200 font-bold text-sm active:scale-[0.98] transition">
+                    Annuler
+                </button>
+                <button type="button" onclick="confirmScanAddition()" class="py-3.5 rounded-xl bg-[#10b981] hover:bg-emerald-400 text-[#0f172a] font-extrabold text-sm shadow-lg shadow-emerald-500/25 active:scale-[0.98] transition">
+                    Ajouter
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODALE PLEIN ÉCRAN CODE-BARRES SCANNABLE (CAROline) ==================== -->
+    <div id="modal-barcode" class="hidden fixed inset-0 z-50 bg-white text-slate-950 flex flex-col justify-between p-4 sm:p-6">
+        <!-- En-tête blanc sobre -->
+        <div class="w-full max-w-md mx-auto flex items-center justify-between">
+            <span id="barcode-modal-qty" class="px-3.5 py-1.5 rounded-full bg-slate-900 text-white font-mono font-extrabold text-xs">
+                Qté : 1
+            </span>
+            <span id="barcode-modal-format" class="px-3 py-1 rounded-full bg-slate-100 border border-slate-300 text-slate-700 font-mono font-bold text-[11px] uppercase tracking-wider">
+                EAN-13
+            </span>
+        </div>
+
+        <!-- Zone centrale blanc pur (#FFFFFF) avec large quiet zone anti-reflet -->
+        <div class="flex-1 flex flex-col items-center justify-center w-full max-w-md mx-auto gap-4 bg-white py-6">
+            <div class="w-full py-6 px-4 flex items-center justify-center overflow-x-auto bg-white">
+                <svg id="barcode-svg" class="max-w-full h-auto"></svg>
+            </div>
+
+            <p id="barcode-modal-fallback-note" class="hidden text-center text-xs font-semibold text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3.5 py-1.5">
+                Code partiel — format Code 128
+            </p>
+            <p id="barcode-modal-error" class="hidden text-center text-xs font-bold text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3.5 py-2">
+                Librairie de code-barres indisponible (hors ligne). Voici le numéro à saisir :
+            </p>
+
+            <div class="text-center">
+                <p id="barcode-modal-ean-text" class="font-mono font-extrabold text-3xl tracking-widest text-slate-950 select-all"></p>
+                <p id="barcode-modal-note" class="hidden text-sm font-semibold text-slate-600 mt-1.5"></p>
+            </div>
+        </div>
+
+        <!-- Barre de navigation inférieure : Précédent / 1 / X / Suivant / Fermer -->
+        <div class="w-full max-w-md mx-auto flex flex-col gap-2.5 pt-2 border-t border-slate-200">
+            <div class="flex items-center justify-between gap-2">
+                <button type="button" id="btn-barcode-prev" onclick="navigateBarcodeModal(-1)" class="flex-1 py-3.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 disabled:opacity-35 disabled:pointer-events-none border border-slate-300 text-slate-900 font-bold text-sm flex items-center justify-center gap-1.5 active:scale-95 transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+                    </svg>
+                    Précédent
+                </button>
+                <span id="barcode-modal-counter" class="px-3 py-2 font-mono text-xs font-extrabold text-slate-700 whitespace-nowrap">
+                    1 / 1
+                </span>
+                <button type="button" id="btn-barcode-next" onclick="navigateBarcodeModal(1)" class="flex-1 py-3.5 px-3 rounded-xl bg-blue-600 hover:bg-blue-500 disabled:opacity-35 disabled:pointer-events-none text-white font-extrabold text-sm flex items-center justify-center gap-1.5 shadow-md active:scale-95 transition">
+                    Suivant
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+                    </svg>
+                </button>
+            </div>
+            <button type="button" onclick="closeBarcodeModal()" class="w-full py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm active:scale-[0.98] transition">
+                Fermer
+            </button>
+        </div>
+    </div>
+
     <!-- ==================== LOGIQUE JAVASCRIPT ==================== -->
     <script>
-        // 1. Capteur d'erreurs global visible à l'écran pour ne jamais échouer silencieusement sur iPhone
+        // 1. Capteur d'erreurs global visible à l'écran (facilite le diagnostic sur iPhone)
         function reportVisibleError(msg) {
             try {
                 const banner = document.getElementById('global-js-error');
@@ -295,10 +402,13 @@
             reportVisibleError(`Promesse rejetée : ${reason}`);
         });
 
-        // 2. État global & Stockage localStorage sécurisé (Navigation privée Safari supportée)
-        const STORAGE_LIST_KEY = 'jeebolin_current_list_v3';
+        // 2. État global & Stockage localStorage temporaire uniquement
+        const STORAGE_LIST_KEY = 'jeebolin_current_list';
         let items = [];
         let mediaStream = null;
+        let torchEnabled = false;
+        let activeTrack = null;
+        let currentBarcodeItemId = null;
         let isScanning = false;
         let isStartingCamera = false;
         let scanLoopId = null;
@@ -306,10 +416,13 @@
         let zxingReader = null;
         let scanCanvas = null;
         let scanCanvasCtx = null;
-        let lastScannedCode = null;
-        let lastScanTime = 0;
-        const SCAN_COOLDOWN_MS = 1500;
         let audioCtx = null;
+
+        // État pour la boîte de validation anti-doublon
+        let isScanPausedForConfirm = false;
+        let pendingScanCode = null;
+        let pendingScanQty = 1;
+        let resumeScanTimeout = null;
 
         function loadState() {
             try {
@@ -346,12 +459,21 @@
                         clearBtn.classList.toggle('hidden', manualInput.value.length === 0);
                     });
                 }
+
+                // Navigation clavier dans la modale code-barres
+                document.addEventListener('keydown', (e) => {
+                    const modal = document.getElementById('modal-barcode');
+                    if (!modal || modal.classList.contains('hidden')) return;
+                    if (e.key === 'Escape') closeBarcodeModal();
+                    if (e.key === 'ArrowLeft') navigateBarcodeModal(-1);
+                    if (e.key === 'ArrowRight') navigateBarcodeModal(1);
+                });
             } catch (e) {
                 reportVisibleError(e.message);
             }
         });
 
-        // Coupe la caméra proprement si l'application passe en arrière-plan
+        // Coupe proprement la caméra si l'application passe en arrière-plan
         document.addEventListener('visibilitychange', () => {
             try {
                 if (document.hidden && isScanning) {
@@ -360,7 +482,7 @@
             } catch (e) {}
         });
 
-        // 3. Feedback Audio & Haptique sécurisé
+        // 3. Feedback Audio (Web Audio API) & Vibration haptique
         function unlockAudioContext() {
             try {
                 const AudioContextClass = window.AudioContext || window.webkitAudioContext;
@@ -398,9 +520,9 @@
             } catch (e) {}
         }
 
-        // 4. Moteur de décodage hybride (BarcodeDetector natif iOS/Android + fallback ZXing)
+        // 4. Moteur de décodage hybride (BarcodeDetector natif + fallback ZXing)
         async function getBarcodeDecoders() {
-            const formats = ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128'];
+            const formats = ['ean_13', 'ean_8', 'upc_a', 'code_128'];
 
             if (!nativeDetector && 'BarcodeDetector' in window) {
                 try {
@@ -421,7 +543,6 @@
                         window.ZXing.BarcodeFormat.EAN_13,
                         window.ZXing.BarcodeFormat.EAN_8,
                         window.ZXing.BarcodeFormat.UPC_A,
-                        window.ZXing.BarcodeFormat.UPC_E,
                         window.ZXing.BarcodeFormat.CODE_128
                     ]);
                     hints.set(window.ZXing.DecodeHintType.TRY_HARDER, true);
@@ -439,7 +560,7 @@
             return Boolean(nativeDetector || zxingReader);
         }
 
-        // 5. VOIE 1 : Caméra en direct (getUserMedia simplifié compatible iOS Safari)
+        // 5. Gestion de la caméra en direct (compatible Safari iOS)
         async function toggleScanner() {
             try {
                 if (isStartingCamera) return;
@@ -462,6 +583,7 @@
             if (errorTitle) errorTitle.textContent = title;
             if (errorDetail) errorDetail.textContent = detail;
             if (errorBox) errorBox.classList.remove('hidden');
+            reportVisibleError(`${title} — ${detail}`);
         }
 
         async function startScanner() {
@@ -473,7 +595,7 @@
 
             errorBox.classList.add('hidden');
             isStartingCamera = true;
-            btnText.textContent = 'Ouverture caméra...';
+            btnText.textContent = 'Démarrage caméra...';
             btn.classList.add('opacity-80');
 
             try {
@@ -484,7 +606,6 @@
                     throw new Error('NO_MEDIA_DEVICES');
                 }
 
-                // Contraintes standards simples exigées pour Safari iOS
                 mediaStream = await navigator.mediaDevices.getUserMedia({
                     video: { facingMode: 'environment' },
                     audio: false
@@ -505,10 +626,31 @@
                 isScanning = true;
                 isStartingCamera = false;
 
+                // Affichage conditionnel du bouton Torche
+                activeTrack = mediaStream.getVideoTracks()[0] || null;
+                torchEnabled = false;
+                const torchBtn = document.getElementById('btn-torch');
+                const torchText = document.getElementById('torch-btn-text');
+                if (torchBtn && activeTrack && typeof activeTrack.getCapabilities === 'function') {
+                    try {
+                        const caps = activeTrack.getCapabilities();
+                        if (caps && caps.torch) {
+                            torchBtn.classList.remove('hidden');
+                            if (torchText) torchText.textContent = 'Torche';
+                        } else {
+                            torchBtn.classList.add('hidden');
+                        }
+                    } catch (e) {
+                        torchBtn.classList.add('hidden');
+                    }
+                } else if (torchBtn) {
+                    torchBtn.classList.add('hidden');
+                }
+
                 wrapper.classList.remove('hidden');
-                btn.classList.remove('opacity-80', 'from-cyan-400', 'to-cyan-500', 'text-slate-950');
-                btn.classList.add('bg-slate-800', 'text-rose-400', 'border', 'border-rose-500/40');
-                btnText.textContent = 'Arrêter caméra';
+                btn.classList.remove('opacity-80', 'bg-blue-500', 'hover:bg-blue-400', 'text-white', 'shadow-blue-500/25');
+                btn.classList.add('bg-[#0f172a]', 'text-rose-400', 'border', 'border-rose-500/40');
+                btnText.textContent = 'Arrêter le scanner';
 
                 startDetectionLoop();
             } catch (err) {
@@ -518,12 +660,12 @@
                 if (err.message === 'INSECURE_CONTEXT') {
                     showCameraError(
                         'Lien non sécurisé (HTTP)',
-                        'Ouvre Jeebolin via ton adresse HTTPS GitHub Pages, ou utilise le bouton « Photo code-barres » à droite.'
+                        'Ouvre Jeebolin via ton adresse HTTPS GitHub Pages, ou utilise la saisie manuelle ci-dessous.'
                     );
                 } else if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
                     showCameraError(
-                        'Caméra en direct bloquée par Safari',
-                        'Appuie sur le bouton « Photo code-barres » juste à droite : il fonctionne sans autorisation vidéo !'
+                        'Accès caméra bloqué',
+                        'Autorise la caméra dans les réglages de Safari, ou utilise la saisie manuelle ci-dessous.'
                     );
                 } else if (err.message === 'NO_DECODER') {
                     showCameraError(
@@ -533,7 +675,7 @@
                 } else {
                     showCameraError(
                         `Caméra indisponible (${err.name || err.message})`,
-                        'Utilise le bouton « Photo code-barres » juste à droite ou la saisie manuelle.'
+                        'Utilise la saisie manuelle ci-dessous.'
                     );
                 }
             }
@@ -546,7 +688,7 @@
             const tick = async (timestamp) => {
                 if (!isScanning) return;
 
-                if (timestamp - lastFrameTime >= 130 && video.readyState >= video.HAVE_ENOUGH_DATA) {
+                if (!isScanPausedForConfirm && timestamp - lastFrameTime >= 130 && video.readyState >= video.HAVE_ENOUGH_DATA) {
                     lastFrameTime = timestamp;
                     try {
                         let detectedCode = null;
@@ -597,9 +739,22 @@
             const btnText = document.getElementById('scanner-btn-text');
             const btn = document.getElementById('btn-toggle-scanner');
             const video = document.getElementById('scanner-video');
+            const torchBtn = document.getElementById('btn-torch');
 
             isScanning = false;
             isStartingCamera = false;
+            isScanPausedForConfirm = false;
+            pendingScanCode = null;
+            pendingScanQty = 1;
+            if (resumeScanTimeout) {
+                clearTimeout(resumeScanTimeout);
+                resumeScanTimeout = null;
+            }
+            closeModal('modal-scan-confirm');
+            torchEnabled = false;
+            activeTrack = null;
+
+            if (torchBtn) torchBtn.classList.add('hidden');
 
             if (scanLoopId) {
                 cancelAnimationFrame(scanLoopId);
@@ -621,135 +776,110 @@
             }
 
             wrapper.classList.add('hidden');
-            btn.classList.remove('opacity-80', 'bg-slate-800', 'text-rose-400', 'border', 'border-rose-500/40');
-            btn.classList.add('from-cyan-400', 'to-cyan-500', 'text-slate-950');
+            btn.classList.remove('opacity-80', 'bg-[#0f172a]', 'text-rose-400', 'border', 'border-rose-500/40');
+            btn.classList.add('bg-blue-500', 'hover:bg-blue-400', 'text-white', 'shadow-blue-500/25');
             btnText.textContent = 'Scanner en direct';
         }
 
-        // 6. VOIE 2 : Capture Photo Native iOS (<input type="file" capture="environment">)
-        async function handlePhotoCapture(event) {
-            const input = event.target;
-            const photoBtnText = document.getElementById('photo-btn-text');
-            const file = input.files && input.files[0];
-            if (!file) return;
-
-            unlockAudioContext();
-            if (isScanning) stopScanner();
-
-            photoBtnText.textContent = 'Analyse photo...';
-
+        async function toggleTorch() {
+            if (!activeTrack || typeof activeTrack.applyConstraints !== 'function') return;
             try {
-                const hasDecoder = await getBarcodeDecoders();
-                if (!hasDecoder) {
-                    throw new Error('Décodeur non disponible');
+                torchEnabled = !torchEnabled;
+                await activeTrack.applyConstraints({
+                    advanced: [{ torch: torchEnabled }]
+                });
+                const torchText = document.getElementById('torch-btn-text');
+                const torchBtn = document.getElementById('btn-torch');
+                if (torchText) torchText.textContent = torchEnabled ? 'Torche ON' : 'Torche';
+                if (torchBtn) {
+                    torchBtn.classList.toggle('bg-amber-400', torchEnabled);
+                    torchBtn.classList.toggle('text-[#0f172a]', torchEnabled);
+                    torchBtn.classList.toggle('bg-[#0f172a]/85', !torchEnabled);
+                    torchBtn.classList.toggle('text-amber-300', !torchEnabled);
                 }
-
-                const img = await loadImageFromFile(file);
-
-                // Redimensionne à max 1600px pour accélérer l'analyse tout en gardant la netteté macro
-                const maxDim = 1600;
-                let targetW = img.naturalWidth || img.width;
-                let targetH = img.naturalHeight || img.height;
-                if (targetW > maxDim || targetH > maxDim) {
-                    const ratio = Math.min(maxDim / targetW, maxDim / targetH);
-                    targetW = Math.round(targetW * ratio);
-                    targetH = Math.round(targetH * ratio);
-                }
-
-                scanCanvas.width = targetW;
-                scanCanvas.height = targetH;
-                scanCanvasCtx.drawImage(img, 0, 0, targetW, targetH);
-
-                let detectedCode = null;
-
-                // Tentative 1 : BarcodeDetector natif sur le canvas
-                if (nativeDetector) {
-                    try {
-                        const barcodes = await nativeDetector.detect(scanCanvas);
-                        if (barcodes && barcodes.length > 0 && barcodes[0].rawValue) {
-                            detectedCode = barcodes[0].rawValue;
-                        }
-                    } catch (e) {}
-                }
-
-                // Tentative 2 : ZXing sur l'image complète (puis rotation 90° si tenu verticalement)
-                if (!detectedCode && zxingReader) {
-                    detectedCode = tryDecodeCanvasWithZXing(scanCanvas);
-
-                    if (!detectedCode) {
-                        const rotCanvas = document.createElement('canvas');
-                        rotCanvas.width = targetH;
-                        rotCanvas.height = targetW;
-                        const rotCtx = rotCanvas.getContext('2d');
-                        rotCtx.translate(targetH / 2, targetW / 2);
-                        rotCtx.rotate(Math.PI / 2);
-                        rotCtx.drawImage(scanCanvas, -targetW / 2, -targetH / 2);
-                        detectedCode = tryDecodeCanvasWithZXing(rotCanvas);
-                    }
-                }
-
-                if (detectedCode) {
-                    triggerScanFeedback();
-                    addOrIncrementProduct(detectedCode.trim());
-                } else {
-                    showCameraError(
-                        'Aucun code-barres lu sur la photo',
-                        'Rapproche-toi un peu plus pour que les barres soient bien nettes, ou tape les 4 derniers chiffres en dessous.'
-                    );
-                }
-            } catch (err) {
-                reportVisibleError(`Erreur photo : ${err.message}`);
-            } finally {
-                photoBtnText.textContent = 'Photo code-barres';
-                input.value = ''; // Permet de reprendre une photo immédiatement
-            }
-        }
-
-        function loadImageFromFile(file) {
-            return new Promise((resolve, reject) => {
-                const url = URL.createObjectURL(file);
-                const img = new Image();
-                img.onload = () => {
-                    URL.revokeObjectURL(url);
-                    resolve(img);
-                };
-                img.onerror = () => {
-                    URL.revokeObjectURL(url);
-                    reject(new Error('Impossible de lire la photo'));
-                };
-                img.src = url;
-            });
-        }
-
-        function tryDecodeCanvasWithZXing(canvasEl) {
-            try {
-                const luminance = new window.ZXing.HTMLCanvasElementLuminanceSource(canvasEl);
-                const bitmap = new window.ZXing.BinaryBitmap(new window.ZXing.HybridBinarizer(luminance));
-                const res = zxingReader.decodeBitmap(bitmap);
-                return res && res.getText() ? res.getText() : null;
             } catch (e) {
-                return null;
+                torchEnabled = false;
             }
         }
 
-        // 7. Traitement d'un scan réussi (avec anti-rebond 1.5s)
+        // 6. Boîte de validation à chaque scan caméra (pause la détection, garde le flux actif)
         function onScanSuccess(decodedText) {
-            const now = Date.now();
+            if (isScanPausedForConfirm) return;
             const cleanCode = String(decodedText).trim();
             if (!cleanCode) return;
 
-            if (cleanCode === lastScannedCode && (now - lastScanTime) < SCAN_COOLDOWN_MS) {
-                return;
-            }
-
-            lastScannedCode = cleanCode;
-            lastScanTime = now;
+            isScanPausedForConfirm = true;
+            pendingScanCode = cleanCode;
+            pendingScanQty = 1;
 
             triggerScanFeedback();
-            addOrIncrementProduct(cleanCode);
+            openScanConfirmModal(cleanCode);
         }
 
-        // 8. Saisie manuelle & Gestion de la liste
+        function openScanConfirmModal(ean) {
+            const eanEl = document.getElementById('scan-confirm-ean');
+            const badgeEl = document.getElementById('scan-confirm-status-badge');
+            const qtyEl = document.getElementById('scan-confirm-qty');
+            const noteInput = document.getElementById('scan-confirm-note');
+
+            if (eanEl) eanEl.innerHTML = formatEanHighlighted(ean);
+            if (qtyEl) qtyEl.textContent = '1';
+            if (noteInput) noteInput.value = '';
+
+            const existingItem = items.find(i => i.ean === ean && !i.picked);
+            if (badgeEl) {
+                if (existingItem) {
+                    badgeEl.textContent = `Déjà dans la liste (×${existingItem.qty})`;
+                    badgeEl.className = 'px-2.5 py-1 rounded-full text-[11px] font-extrabold shrink-0 bg-amber-500/15 border border-amber-500/40 text-amber-300';
+                } else {
+                    badgeEl.textContent = 'Nouveau produit';
+                    badgeEl.className = 'px-2.5 py-1 rounded-full text-[11px] font-extrabold shrink-0 bg-emerald-500/15 border border-emerald-500/40 text-emerald-300';
+                }
+            }
+
+            openModal('modal-scan-confirm');
+        }
+
+        function adjustScanConfirmQty(delta) {
+            pendingScanQty = Math.max(1, pendingScanQty + delta);
+            const qtyEl = document.getElementById('scan-confirm-qty');
+            if (qtyEl) qtyEl.textContent = String(pendingScanQty);
+        }
+
+        function resumeScanningAfterDelay() {
+            if (resumeScanTimeout) clearTimeout(resumeScanTimeout);
+            resumeScanTimeout = setTimeout(() => {
+                isScanPausedForConfirm = false;
+            }, 600);
+        }
+
+        function cancelScanConfirmation() {
+            pendingScanCode = null;
+            pendingScanQty = 1;
+            closeModal('modal-scan-confirm');
+            resumeScanningAfterDelay();
+        }
+
+        function confirmScanAddition() {
+            if (!pendingScanCode) {
+                closeModal('modal-scan-confirm');
+                resumeScanningAfterDelay();
+                return;
+            }
+            const noteInput = document.getElementById('scan-confirm-note');
+            const note = noteInput ? noteInput.value.trim() : '';
+            const code = pendingScanCode;
+            const qty = pendingScanQty;
+
+            pendingScanCode = null;
+            pendingScanQty = 1;
+            closeModal('modal-scan-confirm');
+
+            addOrIncrementProduct(code, qty, note);
+            resumeScanningAfterDelay();
+        }
+
+        // 7. Saisie manuelle directe & Gestion de la liste
         function handleManualSubmit(e) {
             e.preventDefault();
             try {
@@ -758,7 +888,7 @@
                 const code = input.value.replace(/\s+/g, '').trim();
                 if (!code) return;
 
-                addOrIncrementProduct(code);
+                addOrIncrementProduct(code, 1, '');
                 input.value = '';
                 document.getElementById('btn-clear-input').classList.add('hidden');
             } catch (err) {
@@ -773,32 +903,35 @@
             input.focus();
         }
 
-        function addOrIncrementProduct(ean) {
+        function addOrIncrementProduct(ean, qtyToAdd = 1, noteToAdd = '') {
             const existingIndex = items.findIndex(item => item.ean === ean && !item.picked);
             let targetId = null;
 
             if (existingIndex !== -1) {
-                items[existingIndex].qty += 1;
+                items[existingIndex].qty += qtyToAdd;
+                if (noteToAdd) {
+                    items[existingIndex].note = noteToAdd;
+                }
                 items[existingIndex].updatedAt = Date.now();
                 targetId = items[existingIndex].id;
 
                 const [movedItem] = items.splice(existingIndex, 1);
                 items.unshift(movedItem);
 
-                showToast(`+1 ajouté (${movedItem.qty} au total)`);
+                showToast(`+${qtyToAdd} ajouté (${movedItem.qty} au total)`);
             } else {
                 const newItem = {
                     id: 'item_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6),
                     ean: ean,
-                    note: '',
-                    qty: 1,
+                    note: noteToAdd,
+                    qty: qtyToAdd,
                     picked: false,
                     updatedAt: Date.now()
                 };
                 items.unshift(newItem);
                 targetId = newItem.id;
 
-                showToast(`EAN ${ean} ajouté`);
+                showToast(qtyToAdd > 1 ? `EAN ${ean} (×${qtyToAdd}) ajouté` : `EAN ${ean} ajouté`);
             }
 
             saveState();
@@ -887,16 +1020,16 @@
             }
         }
 
-        // 9. Rendu visuel haute lisibilité
+        // 8. Rendu visuel haute lisibilité
         function formatEanHighlighted(ean) {
             const safeEan = escapeHtml(ean);
             if (safeEan.length <= 4) {
-                return `<span class="text-cyan-300 font-extrabold text-2xl sm:text-3xl tracking-wide bg-cyan-400/15 px-2.5 py-0.5 rounded-lg border border-cyan-400/30">${safeEan}</span>`;
+                return `<span class="text-blue-300 font-extrabold text-2xl sm:text-3xl tracking-wide bg-blue-500/15 px-2.5 py-0.5 rounded-lg border border-blue-400/30">${safeEan}</span>`;
             }
             const prefix = safeEan.slice(0, -4);
             const lastFour = safeEan.slice(-4);
             return `
-                <span class="text-slate-500 text-sm sm:text-base font-medium tracking-tight">${prefix}</span><span class="text-cyan-300 font-extrabold text-2xl sm:text-3xl tracking-wide bg-cyan-400/15 px-2.5 py-0.5 rounded-lg border border-cyan-400/30 ml-1">${lastFour}</span>
+                <span class="text-slate-400 text-sm sm:text-base font-medium tracking-tight">${prefix}</span><span class="text-blue-300 font-extrabold text-2xl sm:text-3xl tracking-wide bg-blue-500/15 px-2.5 py-0.5 rounded-lg border border-blue-400/30 ml-1">${lastFour}</span>
             `;
         }
 
@@ -951,11 +1084,11 @@
             if (pickedItems.length > 0 && unpickedItems.length > 0) {
                 html += `
                     <div class="flex items-center gap-3 my-1">
-                        <div class="h-px flex-1 bg-slate-800"></div>
-                        <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-400/80">
+                        <div class="h-px flex-1 bg-slate-700/80"></div>
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-400">
                             Déjà récupérés (${pickedItems.length})
                         </span>
-                        <div class="h-px flex-1 bg-slate-800"></div>
+                        <div class="h-px flex-1 bg-slate-700/80"></div>
                     </div>
                 `;
             }
@@ -965,13 +1098,13 @@
         }
 
         function renderUnifiedCard(item, shouldFlash) {
-            const flashClass = shouldFlash ? 'animate-flash-cyan' : '';
+            const flashClass = shouldFlash ? 'animate-flash-blue' : '';
 
             if (item.picked) {
                 return `
-                    <div class="bg-slate-900/40 border border-emerald-500/20 rounded-2xl p-3 flex items-center justify-between gap-2.5 opacity-65 transition">
+                    <div class="bg-[#1e293b]/45 border border-emerald-500/25 rounded-2xl p-3 flex items-center justify-between gap-2.5 opacity-65 transition">
                         <button type="button" onclick="togglePicked('${item.id}')" aria-label="Décocher cet article" class="flex items-center gap-3 min-w-0 flex-1 text-left py-1 active:scale-[0.98] transition">
-                            <div class="w-9 h-9 rounded-xl bg-emerald-500 text-slate-950 flex items-center justify-center shrink-0 shadow-sm shadow-emerald-500/20">
+                            <div class="w-9 h-9 rounded-xl bg-[#10b981] text-[#0f172a] flex items-center justify-center shrink-0 shadow-sm shadow-emerald-500/20">
                                 <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
                                 </svg>
@@ -988,7 +1121,13 @@
                         </button>
 
                         <div class="flex items-center gap-1.5 shrink-0">
-                            <span class="px-2.5 py-1 rounded-lg bg-slate-800/90 text-slate-300 font-mono font-bold text-sm">
+                            <button type="button" onclick="openBarcodeModal('${item.id}')" aria-label="Afficher le code-barres" class="px-2.5 h-9 rounded-xl bg-white/95 text-slate-950 font-extrabold text-[11px] flex items-center gap-1 shadow-sm active:scale-95 transition">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 6v12M8 6v12M11 6v12M15 6v12M18 6v12M20 6v12" />
+                                </svg>
+                                Code
+                            </button>
+                            <span class="px-2.5 py-1 rounded-lg bg-[#0f172a]/90 text-slate-300 font-mono font-bold text-sm">
                                 ×${item.qty}
                             </span>
                             <button type="button" onclick="deleteItem('${item.id}')" aria-label="Supprimer" class="w-9 h-9 rounded-xl text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 flex items-center justify-center transition">
@@ -1002,11 +1141,11 @@
             }
 
             return `
-                <div class="bg-slate-900/95 border border-slate-800 rounded-2xl p-3.5 shadow-lg transition ${flashClass}">
+                <div class="bg-[#1e293b] border border-slate-700/80 rounded-2xl p-3.5 shadow-lg transition ${flashClass}">
                     <div class="flex items-center justify-between gap-2">
                         <button type="button" onclick="togglePicked('${item.id}')" aria-label="Marquer comme récupéré" class="flex items-center gap-3 min-w-0 flex-1 text-left py-0.5 group active:scale-[0.98] transition">
-                            <div class="w-10 h-10 rounded-xl border-2 border-slate-600 group-hover:border-emerald-400 bg-slate-950 flex items-center justify-center shrink-0 transition">
-                                <svg class="w-5 h-5 text-slate-700 group-hover:text-emerald-400/60 transition" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                            <div class="w-10 h-10 rounded-xl border-2 border-slate-500 group-hover:border-emerald-400 bg-[#0f172a] flex items-center justify-center shrink-0 transition">
+                                <svg class="w-5 h-5 text-slate-600 group-hover:text-emerald-400/70 transition" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
                                 </svg>
                             </div>
@@ -1015,30 +1154,38 @@
                             </div>
                         </button>
 
-                        <button type="button" onclick="deleteItem('${item.id}')" aria-label="Supprimer" class="w-9 h-9 rounded-xl text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 flex items-center justify-center shrink-0 transition">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-                            </svg>
-                        </button>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <button type="button" onclick="openBarcodeModal('${item.id}')" aria-label="Afficher le code-barres scannable" class="px-3 h-9 rounded-xl bg-white hover:bg-slate-100 text-slate-950 font-extrabold text-xs flex items-center gap-1.5 shadow-md active:scale-95 transition">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 6v12M8 6v12M11 6v12M15 6v12M18 6v12M20 6v12" />
+                                </svg>
+                                Code
+                            </button>
+                            <button type="button" onclick="deleteItem('${item.id}')" aria-label="Supprimer" class="w-9 h-9 rounded-xl text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 flex items-center justify-center shrink-0 transition">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                                </svg>
+                            </button>
+                        </div>
                     </div>
 
                     <div class="mt-3 flex items-center gap-2">
-                        <input 
-                            type="text" 
-                            value="${escapeHtml(item.note || '')}" 
+                        <input
+                            type="text"
+                            value="${escapeHtml(item.note || '')}"
                             onchange="updateItemNote('${item.id}', this.value)"
-                            placeholder="Note rapide : ex. noir, expo..."
-                            class="flex-1 min-w-0 h-10 px-3 rounded-xl bg-slate-950/90 border border-slate-800 text-xs text-amber-200 placeholder:text-slate-600 focus:outline-none focus:border-cyan-500/60 transition"
+                            placeholder="Note rapide (ex: noir, expo, vitrine)..."
+                            class="flex-1 min-w-0 h-10 px-3 rounded-xl bg-[#0f172a] border border-slate-700 text-xs text-amber-200 placeholder:text-slate-500 focus:outline-none focus:border-blue-400 transition"
                         >
 
-                        <div class="flex items-center gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800 shrink-0">
-                            <button type="button" onclick="updateQuantity('${item.id}', -1)" aria-label="Diminuer" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-base flex items-center justify-center active:scale-90 transition">
+                        <div class="flex items-center gap-1 bg-[#0f172a] p-1 rounded-xl border border-slate-700 shrink-0">
+                            <button type="button" onclick="updateQuantity('${item.id}', -1)" aria-label="Diminuer" class="w-8 h-8 rounded-lg bg-[#1e293b] hover:bg-slate-700 text-slate-200 font-bold text-base flex items-center justify-center active:scale-90 transition">
                                 −
                             </button>
                             <span class="w-8 text-center font-mono font-extrabold text-base text-white">
                                 ${item.qty}
                             </span>
-                            <button type="button" onclick="updateQuantity('${item.id}', 1)" aria-label="Augmenter" class="w-8 h-8 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-500/30 text-cyan-400 font-bold text-base flex items-center justify-center active:scale-90 transition">
+                            <button type="button" onclick="updateQuantity('${item.id}', 1)" aria-label="Augmenter" class="w-8 h-8 rounded-lg bg-blue-500/20 hover:bg-blue-500/30 border border-blue-400/40 text-blue-300 font-bold text-base flex items-center justify-center active:scale-90 transition">
                                 +
                             </button>
                         </div>
@@ -1055,6 +1202,134 @@
         function closeModal(id) {
             const el = document.getElementById(id);
             if (el) el.classList.add('hidden');
+        }
+
+        // 9. Modale Plein Écran Code-Barres Scannable (CAROline / Douchette)
+        function getOrderedItemsForBarcode() {
+            const unpicked = items.filter(i => !i.picked);
+            const picked = items.filter(i => i.picked);
+            return [...unpicked, ...picked];
+        }
+
+        function openBarcodeModal(itemId) {
+            try {
+                if (isScanning) stopScanner();
+                currentBarcodeItemId = itemId;
+                renderBarcodeModal();
+                openModal('modal-barcode');
+            } catch (err) {
+                reportVisibleError(err.message);
+            }
+        }
+
+        function closeBarcodeModal() {
+            currentBarcodeItemId = null;
+            closeModal('modal-barcode');
+        }
+
+        function navigateBarcodeModal(step) {
+            const ordered = getOrderedItemsForBarcode();
+            if (ordered.length === 0) return;
+            const currentIndex = ordered.findIndex(i => i.id === currentBarcodeItemId);
+            if (currentIndex === -1) return;
+            const nextIndex = currentIndex + step;
+            if (nextIndex < 0 || nextIndex >= ordered.length) return;
+            currentBarcodeItemId = ordered[nextIndex].id;
+            renderBarcodeModal();
+        }
+
+        function renderBarcodeModal() {
+            const ordered = getOrderedItemsForBarcode();
+            const currentIndex = ordered.findIndex(i => i.id === currentBarcodeItemId);
+            if (currentIndex === -1) {
+                closeBarcodeModal();
+                return;
+            }
+
+            const item = ordered[currentIndex];
+            const counterEl = document.getElementById('barcode-modal-counter');
+            const qtyEl = document.getElementById('barcode-modal-qty');
+            const formatEl = document.getElementById('barcode-modal-format');
+            const eanTextEl = document.getElementById('barcode-modal-ean-text');
+            const noteEl = document.getElementById('barcode-modal-note');
+            const fallbackNoteEl = document.getElementById('barcode-modal-fallback-note');
+            const errorEl = document.getElementById('barcode-modal-error');
+            const svgEl = document.getElementById('barcode-svg');
+            const prevBtn = document.getElementById('btn-barcode-prev');
+            const nextBtn = document.getElementById('btn-barcode-next');
+
+            counterEl.textContent = `${currentIndex + 1} / ${ordered.length}`;
+            qtyEl.textContent = `Qté : ${item.qty}`;
+            eanTextEl.textContent = item.ean;
+
+            if (item.note) {
+                noteEl.textContent = item.note;
+                noteEl.classList.remove('hidden');
+            } else {
+                noteEl.textContent = '';
+                noteEl.classList.add('hidden');
+            }
+
+            prevBtn.disabled = currentIndex <= 0;
+            nextBtn.disabled = currentIndex >= ordered.length - 1;
+
+            fallbackNoteEl.classList.add('hidden');
+            errorEl.classList.add('hidden');
+            svgEl.innerHTML = '';
+
+            if (typeof window.JsBarcode !== 'function') {
+                formatEl.textContent = 'NUMÉRO';
+                errorEl.classList.remove('hidden');
+                return;
+            }
+
+            const code = String(item.ean).trim();
+            const isDigitsOnly = /^\d+$/.test(code);
+            let selectedFormat = 'CODE128';
+            let usedFallback = false;
+
+            if (isDigitsOnly && code.length === 13) {
+                selectedFormat = 'EAN13';
+            } else if (isDigitsOnly && code.length === 8) {
+                selectedFormat = 'EAN8';
+            } else {
+                selectedFormat = 'CODE128';
+                usedFallback = true;
+            }
+
+            try {
+                window.JsBarcode(svgEl, code, {
+                    format: selectedFormat,
+                    lineColor: '#000000',
+                    background: '#FFFFFF',
+                    width: 2.6,
+                    height: 120,
+                    displayValue: false,
+                    margin: 20
+                });
+                formatEl.textContent = selectedFormat === 'EAN13' ? 'EAN-13' : (selectedFormat === 'EAN8' ? 'EAN-8' : 'CODE-128');
+                if (usedFallback) {
+                    fallbackNoteEl.classList.remove('hidden');
+                }
+            } catch (e) {
+                // Bascule automatique sur CODE128 si la clé de contrôle EAN est invalide
+                try {
+                    window.JsBarcode(svgEl, code, {
+                        format: 'CODE128',
+                        lineColor: '#000000',
+                        background: '#FFFFFF',
+                        width: 2.6,
+                        height: 120,
+                        displayValue: false,
+                        margin: 20
+                    });
+                    formatEl.textContent = 'CODE-128';
+                    fallbackNoteEl.classList.remove('hidden');
+                } catch (err2) {
+                    formatEl.textContent = 'NUMÉRO';
+                    errorEl.classList.remove('hidden');
+                }
+            }
         }
 
         let toastTimeout = null;
