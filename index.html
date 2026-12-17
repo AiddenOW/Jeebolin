@@ -2,12 +2,19 @@
 <html lang="fr" class="dark">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <meta name="theme-color" content="#0f172a">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="theme-color" content="#0b1120">
     <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="apple-mobile-web-app-title" content="Jeebolin">
-    <title>Jeebolin v5 — Mémo Scan & Réserve</title>
+    <meta name="apple-mobile-web-app-status-bar-style" content="black">
+    <meta name="apple-mobile-web-app-title" content="Jeebo">
+    <title>Jeebo v6 — Mémo Scan & Réserve</title>
+
+    <!-- Icônes SVG intégrées (favicon & écran d'accueil iOS / PWA) -->
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%233b82f6'/%3E%3Cstop offset='100%25' stop-color='%2310b981'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='180' height='180' rx='40' fill='%230b1120'/%3E%3Crect x='24' y='24' width='132' height='132' rx='28' fill='url(%23g)' opacity='0.18'/%3E%3Cpath d='M42 62V48a8 8 0 0 1 8-8h14M116 40h14a8 8 0 0 1 8 8v14M138 118v14a8 8 0 0 1-8 8h-14M64 140H50a8 8 0 0 1-8-8v-14' fill='none' stroke='url(%23g)' stroke-width='10' stroke-linecap='round'/%3E%3Cpath d='M60 66v48M76 66v48M92 66v48M104 66v48M120 66v48' stroke='%23f8fafc' stroke-width='8' stroke-linecap='round'/%3E%3C/svg%3E">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%233b82f6'/%3E%3Cstop offset='100%25' stop-color='%2310b981'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='180' height='180' rx='40' fill='%230b1120'/%3E%3Crect x='24' y='24' width='132' height='132' rx='28' fill='url(%23g)' opacity='0.18'/%3E%3Cpath d='M42 62V48a8 8 0 0 1 8-8h14M116 40h14a8 8 0 0 1 8 8v14M138 118v14a8 8 0 0 1-8 8h-14M64 140H50a8 8 0 0 1-8-8v-14' fill='none' stroke='url(%23g)' stroke-width='10' stroke-linecap='round'/%3E%3Cpath d='M60 66v48M76 66v48M92 66v48M104 66v48M120 66v48' stroke='%23f8fafc' stroke-width='8' stroke-linecap='round'/%3E%3C/svg%3E">
+
+    <!-- Web App Manifest embarqué (Mode PWA standalone) -->
+    <link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22Jeebo%22%2C%22short_name%22%3A%22Jeebo%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%230b1120%22%2C%22theme_color%22%3A%22%230b1120%22%2C%22orientation%22%3A%22portrait%22%2C%22icons%22%3A%5B%7B%22src%22%3A%22data%3Aimage%2Fsvg%2Bxml%2C%253Csvg%2520xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%2520viewBox%3D%270%25200%2520192%2520192%27%253E%253Cdefs%253E%253ClinearGradient%2520id%3D%27g%27%2520x1%3D%270%27%2520y1%3D%270%27%2520x2%3D%271%27%2520y2%3D%271%27%253E%253Cstop%2520offset%3D%270%2525%27%2520stop-color%3D%27%25233b82f6%27%2F%253E%253Cstop%2520offset%3D%27100%2525%27%2520stop-color%3D%27%252310b981%27%2F%253E%253C%2FlinearGradient%253E%253C%2Fdefs%253E%253Crect%2520width%3D%27192%27%2520height%3D%27192%27%2520rx%3D%2742%27%2520fill%3D%27%25230b1120%27%2F%253E%253Cpath%2520d%3D%27M46%252066V52a8%25208%25200%25200%25201%25208-8h14M124%252044h14a8%25208%25200%25200%25201%25208%25208v14M146%2520126v14a8%25208%25200%25200%25201-8%25208h-14M68%2520148H54a8%25208%25200%25200%25201-8-8v-14%27%2520fill%3D%27none%27%2520stroke%3D%27url(%2523g)%27%2520stroke-width%3D%2710%27%2520stroke-linecap%3D%27round%27%2F%253E%253Cpath%2520d%3D%27M64%252072v48M80%252072v48M96%252072v48M112%252072v48M128%252072v48%27%2520stroke%3D%27%2523f8fafc%27%2520stroke-width%3D%278%27%2520stroke-linecap%3D%27round%27%2F%253E%253C%2Fsvg%253E%22%2C%22sizes%22%3A%22192x192%22%2C%22type%22%3A%22image%2Fsvg%2Bxml%22%2C%22purpose%22%3A%22any%20maskable%22%7D%5D%7D">
 
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -47,11 +54,26 @@
     </script>
 
     <style>
-        body {
-            background-color: #0f172a;
+        html, body {
+            background-color: #0b1120;
             color: #f8fafc;
+            margin: 0;
+            padding: 0;
             -webkit-tap-highlight-color: transparent;
             overscroll-behavior-y: none;
+        }
+
+        /* En-tête sticky sécurisé pour la barre de statut / encoche iOS */
+        .jeebo-header {
+            position: sticky;
+            top: 0;
+            z-index: 40;
+            padding-top: max(14px, env(safe-area-inset-top));
+            padding-left: env(safe-area-inset-left);
+            padding-right: env(safe-area-inset-right);
+            background-color: rgba(11, 17, 32, 0.94);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
         }
 
         #scanner-video {
@@ -64,61 +86,67 @@
         }
     </style>
 </head>
-<body class="min-h-screen flex flex-col bg-[#0f172a] text-slate-100 font-sans selection:bg-blue-500 selection:text-white">
+<body class="min-h-screen flex flex-col bg-[#0b1120] text-slate-100 font-sans selection:bg-[#3b82f6] selection:text-white">
 
-    <!-- ==================== BANDEAU D'ERREUR VISIBLE GLOBAL ==================== -->
-    <div id="global-js-error" class="hidden sticky top-0 z-50 bg-rose-600 text-white px-4 py-2.5 text-xs font-medium shadow-lg">
+    <!-- ==================== BANDEAU D'ERREUR JS GLOBAL ==================== -->
+    <div id="global-js-error" class="hidden sticky top-0 z-50 bg-[#ef4444] text-white px-4 py-2.5 text-xs font-medium shadow-lg">
         <div class="max-w-lg mx-auto flex items-start justify-between gap-2">
             <div>
                 <strong class="font-extrabold uppercase tracking-wider block">Erreur détectée :</strong>
                 <span id="global-js-error-text" class="font-mono break-all"></span>
             </div>
-            <button type="button" onclick="document.getElementById('global-js-error').classList.add('hidden')" class="px-2.5 py-1 bg-rose-800 hover:bg-rose-900 rounded-lg font-bold shrink-0">
+            <button type="button" onclick="document.getElementById('global-js-error').classList.add('hidden')" class="px-2.5 py-1 bg-red-800 hover:bg-red-900 rounded-lg font-bold shrink-0">
                 OK
             </button>
         </div>
     </div>
 
-    <!-- ==================== EN-TÊTE STICKY ==================== -->
-    <header class="sticky top-0 z-30 bg-[#0f172a]/95 backdrop-blur-md border-b border-slate-800 px-4 py-3">
-        <div class="max-w-lg mx-auto flex flex-col gap-2.5">
+    <!-- ==================== EN-TÊTE STICKY JEEBO v6 ==================== -->
+    <header class="jeebo-header border-b border-slate-800/90 shadow-lg shadow-black/25">
+        <div class="max-w-lg mx-auto px-4 pb-3 flex flex-col gap-2.5">
             <div class="flex items-center justify-between gap-2">
-                <!-- Identité Jeebolin + Badge v5 -->
-                <div class="flex items-center gap-2.5">
-                    <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-500 to-emerald-500 flex items-center justify-center shadow-lg shadow-blue-500/20 shrink-0">
+                <!-- Identité Jeebo + Badge v6 -->
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-[#3b82f6] to-[#10b981] flex items-center justify-center shadow-lg shadow-blue-500/20 shrink-0">
                         <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M3 7V5a2 2 0 012-2h2m10 0h2a2 2 0 012 2v2m0 10v2a2 2 0 01-2 2h-2M7 21H5a2 2 0 01-2-2v-2M7 12h10M9 8v8m3-8v8m3-8v8" />
                         </svg>
                     </div>
-                    <div>
+                    <div class="min-w-0">
                         <div class="flex items-center gap-1.5">
-                            <h1 class="text-lg font-extrabold tracking-tight text-white leading-none">Jeebolin</h1>
-                            <span class="px-2 py-0.5 rounded-full bg-blue-500/20 border border-blue-400/40 text-blue-300 font-mono text-[10px] font-extrabold leading-none">v5</span>
+                            <h1 class="text-lg font-extrabold tracking-tight text-white leading-none">Jeebo</h1>
+                            <span class="px-1.5 py-0.5 rounded-full bg-blue-500/20 border border-blue-400/40 text-blue-300 font-mono text-[10px] font-extrabold leading-none">v6</span>
                         </div>
-                        <span class="text-[11px] font-medium text-slate-400">Mémo Réserve</span>
+                        <span class="text-[11px] font-medium text-slate-400 block truncate">Mémo Réserve</span>
                     </div>
                 </div>
 
-                <!-- Compteur avancement + Bouton Vider la liste -->
-                <div class="flex items-center gap-2">
-                    <div class="px-3 py-1.5 rounded-full bg-[#1e293b] border border-slate-700 flex items-center gap-1.5">
-                        <span id="progress-badge-text" class="text-xs font-extrabold text-emerald-400 font-mono">0 / 0</span>
-                        <span class="text-[11px] font-medium text-slate-300">récupérés</span>
-                    </div>
+                <!-- Boutons Partager & Vider -->
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <button type="button" id="btn-header-share" onclick="shareCurrentList()" disabled aria-label="Partager la liste" class="px-2.5 py-2 rounded-xl bg-blue-500/15 hover:bg-blue-500/25 disabled:opacity-35 disabled:pointer-events-none border border-blue-500/35 text-blue-300 font-bold text-xs flex items-center gap-1.5 active:scale-95 transition">
+                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+                        </svg>
+                        <span>Partager</span>
+                    </button>
 
-                    <button type="button" id="btn-header-clear" onclick="openModal('modal-clear')" disabled class="px-3 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 disabled:opacity-35 disabled:pointer-events-none border border-rose-500/30 text-rose-400 font-bold text-xs flex items-center gap-1.5 active:scale-95 transition">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <button type="button" id="btn-header-clear" onclick="openModal('modal-clear')" disabled aria-label="Vider la liste" class="px-2.5 py-2 rounded-xl bg-red-500/10 hover:bg-red-500/20 disabled:opacity-35 disabled:pointer-events-none border border-red-500/35 text-red-400 font-bold text-xs flex items-center gap-1.5 active:scale-95 transition">
+                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
                         </svg>
-                        <span class="hidden sm:inline">Vider la liste</span>
-                        <span class="sm:hidden">Vider</span>
+                        <span>Vider</span>
                     </button>
                 </div>
             </div>
 
-            <!-- Barre de progression fluide -->
-            <div id="header-progress-wrapper" class="hidden w-full bg-[#1e293b] h-2 rounded-full overflow-hidden border border-slate-700/80">
-                <div id="header-progress-bar" class="h-full bg-gradient-to-r from-blue-500 to-emerald-500 transition-all duration-300 ease-out" style="width: 0%"></div>
+            <!-- Compteur X / Y récupérés & Barre de progression verte -->
+            <div class="flex items-center gap-3">
+                <div class="flex-1 bg-[#1e293b] h-2.5 rounded-full overflow-hidden border border-slate-700/80">
+                    <div id="header-progress-bar" class="h-full bg-[#10b981] transition-all duration-300 ease-out" style="width: 0%"></div>
+                </div>
+                <span id="progress-badge-text" class="text-[11px] font-extrabold text-[#10b981] font-mono whitespace-nowrap">
+                    0 / 0 récupérés
+                </span>
             </div>
         </div>
     </header>
@@ -130,7 +158,7 @@
         <section class="flex flex-col gap-3">
             <div class="bg-[#1e293b] border border-slate-700/80 rounded-2xl p-3 shadow-xl flex flex-col gap-2.5">
                 <!-- Bouton unique pleine largeur pour le scan en direct -->
-                <button type="button" id="btn-toggle-scanner" onclick="toggleScanner()" class="w-full py-3.5 px-4 rounded-xl font-bold text-sm flex items-center justify-center gap-2 bg-blue-500 hover:bg-blue-400 text-white shadow-lg shadow-blue-500/25 active:scale-[0.98] transition">
+                <button type="button" id="btn-toggle-scanner" onclick="toggleScanner()" class="w-full py-3.5 px-4 rounded-xl font-bold text-sm flex items-center justify-center gap-2 bg-[#3b82f6] hover:bg-blue-400 text-white shadow-lg shadow-blue-500/25 active:scale-[0.98] transition">
                     <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
                     </svg>
@@ -143,16 +171,23 @@
                         <video id="scanner-video" playsinline webkit-playsinline muted autoplay></video>
                         <!-- Cadre de visée -->
                         <div class="pointer-events-none absolute inset-0 flex items-center justify-center">
-                            <div class="w-64 h-28 border-2 border-blue-400/90 rounded-xl shadow-[0_0_0_9999px_rgba(15,23,42,0.45)] relative">
-                                <div class="absolute inset-x-3 top-1/2 -translate-y-1/2 h-0.5 bg-rose-500/90 shadow-[0_0_8px_rgba(244,63,94,0.9)]"></div>
+                            <div class="w-64 h-28 border-2 border-blue-400/90 rounded-xl shadow-[0_0_0_9999px_rgba(11,17,32,0.45)] relative">
+                                <div class="absolute inset-x-3 top-1/2 -translate-y-1/2 h-0.5 bg-[#ef4444]/90 shadow-[0_0_8px_rgba(239,68,68,0.9)]"></div>
                             </div>
                         </div>
                         <!-- Bouton torche (affiché uniquement si supporté par la caméra) -->
-                        <button type="button" id="btn-torch" onclick="toggleTorch()" aria-label="Activer la torche" class="hidden absolute top-2.5 right-2.5 px-2.5 py-1.5 rounded-xl bg-[#0f172a]/85 border border-slate-600 text-amber-300 text-xs font-bold flex items-center gap-1.5 shadow-lg active:scale-95 transition">
+                        <button type="button" id="btn-torch" onclick="toggleTorch()" aria-label="Activer la torche" class="hidden absolute top-2.5 left-2.5 px-2.5 py-1.5 rounded-xl bg-[#0b1120]/85 border border-slate-600 text-amber-300 text-xs font-bold flex items-center gap-1.5 shadow-lg active:scale-95 transition">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
                             </svg>
                             <span id="torch-btn-text">Torche</span>
+                        </button>
+                        <!-- Bouton fermer caméra -->
+                        <button type="button" onclick="stopScanner()" aria-label="Fermer la caméra" class="absolute top-2.5 right-2.5 px-2.5 py-1.5 rounded-xl bg-[#0b1120]/85 border border-slate-600 text-slate-200 hover:text-white text-xs font-bold flex items-center gap-1 shadow-lg active:scale-95 transition">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                            </svg>
+                            Fermer
                         </button>
                     </div>
                     <p class="text-center text-[11px] text-slate-400 mt-2">
@@ -161,31 +196,31 @@
                 </div>
 
                 <!-- Message d'erreur / diagnostic caméra -->
-                <div id="scanner-error" class="hidden p-3 rounded-xl bg-rose-500/15 border border-rose-500/40 text-rose-200 text-xs leading-relaxed">
+                <div id="scanner-error" class="hidden p-3 rounded-xl bg-red-500/15 border border-red-500/40 text-red-200 text-xs leading-relaxed">
                     <strong id="scanner-error-title" class="font-bold block mb-0.5">Info caméra</strong>
                     <span id="scanner-error-detail">Utilise la saisie manuelle ci-dessous.</span>
                 </div>
             </div>
 
-            <!-- Saisie manuelle rapide (ajout direct sans boîte de validation) -->
+            <!-- Saisie manuelle rapide (placeholder court adapté iPhone) -->
             <form onsubmit="handleManualSubmit(event)" class="bg-[#1e293b] border border-slate-700/80 rounded-2xl p-2.5 flex gap-2 shadow-lg">
-                <div class="relative flex-1">
+                <div class="relative flex-1 min-w-0">
                     <input
                         type="text"
                         id="manual-ean-input"
                         inputmode="numeric"
                         pattern="[0-9]*"
                         autocomplete="off"
-                        placeholder="Saisir EAN ou 4 derniers chiffres..."
-                        class="w-full h-12 pl-3.5 pr-9 rounded-xl bg-[#0f172a] border border-slate-700 text-white font-mono text-base placeholder:font-sans placeholder:text-slate-500 placeholder:text-sm focus:outline-none focus:border-blue-400 transition"
+                        placeholder="Ex : 1234 ou EAN"
+                        class="w-full h-12 pl-3.5 pr-9 rounded-xl bg-[#0f172a] border border-slate-700 text-white font-mono text-base placeholder:font-sans placeholder:text-slate-400 placeholder:text-sm focus:outline-none focus:border-[#3b82f6] transition"
                     >
-                    <button type="button" id="btn-clear-input" onclick="clearManualInput()" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300 p-1">
+                    <button type="button" id="btn-clear-input" onclick="clearManualInput()" aria-label="Effacer" class="hidden absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200 p-1">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
                         </svg>
                     </button>
                 </div>
-                <button type="submit" class="h-12 px-4 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 font-extrabold text-sm flex items-center justify-center active:scale-95 transition shrink-0">
+                <button type="submit" class="h-12 px-4 rounded-xl bg-[#10b981] hover:bg-emerald-400 text-[#0b1120] font-extrabold text-sm flex items-center justify-center shadow-md shadow-emerald-500/20 active:scale-95 transition shrink-0">
                     Ajouter
                 </button>
             </form>
@@ -193,10 +228,10 @@
 
         <!-- SECTION 2 : CHECKLIST UNIFIÉE HAUTE LISIBILITÉ -->
         <section class="flex flex-col gap-3">
-            <!-- Bannière verte de complétion à 100% -->
+            <!-- Bannière verte de fin de tournée -->
             <div id="completion-banner" class="hidden p-4 rounded-2xl bg-emerald-500/15 border border-emerald-500/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-lg">
                 <div class="flex items-center gap-3">
-                    <div class="w-10 h-10 rounded-xl bg-[#10b981] text-[#0f172a] flex items-center justify-center shrink-0 shadow-md shadow-emerald-500/25">
+                    <div class="w-10 h-10 rounded-xl bg-[#10b981] text-[#0b1120] flex items-center justify-center shrink-0 shadow-md shadow-emerald-500/25">
                         <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
                         </svg>
@@ -206,7 +241,7 @@
                         <p class="text-xs text-emerald-200/80">Prêt à retourner en rayon.</p>
                     </div>
                 </div>
-                <button type="button" onclick="openModal('modal-clear')" class="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-[#10b981] hover:bg-emerald-400 text-[#0f172a] font-extrabold text-xs shadow-md active:scale-95 transition shrink-0">
+                <button type="button" onclick="openModal('modal-clear')" class="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-[#10b981] hover:bg-emerald-400 text-[#0b1120] font-extrabold text-xs shadow-md active:scale-95 transition shrink-0">
                     Vider la liste
                 </button>
             </div>
@@ -215,7 +250,7 @@
                 <h2 id="list-section-title" class="text-xs font-bold uppercase tracking-wider text-slate-400">
                     Liste (0)
                 </h2>
-                <button type="button" id="btn-uncheck-all" onclick="uncheckAllItems()" class="hidden text-xs font-bold text-blue-400 hover:text-blue-300 active:scale-95 transition flex items-center gap-1">
+                <button type="button" id="btn-uncheck-all" onclick="uncheckAllItems()" class="hidden text-xs font-bold text-[#3b82f6] hover:text-blue-300 active:scale-95 transition flex items-center gap-1">
                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
                     </svg>
@@ -235,7 +270,7 @@
                 </div>
                 <p class="text-sm font-semibold text-slate-200">Aucun produit noté</p>
                 <p class="text-xs text-slate-400 mt-1 max-w-xs mx-auto">
-                    Scanne un code-barres en direct ou saisis les 4 derniers chiffres d'un EAN pour préparer ton passage en réserve.
+                    Scanne un code-barres en direct ou saisis un EAN pour préparer ton passage en réserve.
                 </p>
             </div>
         </section>
@@ -251,10 +286,10 @@
     </div>
 
     <!-- ==================== MODALE CONFIRMATION VIDER LA LISTE ==================== -->
-    <div id="modal-clear" onclick="if(event.target === this) closeModal('modal-clear')" class="hidden fixed inset-0 z-50 bg-[#0f172a]/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div id="modal-clear" onclick="if(event.target === this) closeModal('modal-clear')" class="hidden fixed inset-0 z-50 bg-[#0b1120]/80 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="w-full max-w-sm bg-[#1e293b] border border-slate-700 rounded-3xl p-5 shadow-2xl flex flex-col gap-4">
             <div class="flex items-start gap-3">
-                <div class="w-10 h-10 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-400 flex items-center justify-center shrink-0">
+                <div class="w-10 h-10 rounded-xl bg-red-500/15 border border-red-500/30 text-red-400 flex items-center justify-center shrink-0">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
                     </svg>
@@ -270,7 +305,7 @@
                 <button type="button" onclick="closeModal('modal-clear')" class="py-3 rounded-xl bg-[#0f172a] hover:bg-slate-800 border border-slate-700 text-slate-200 font-bold text-sm active:scale-[0.98] transition">
                     Annuler
                 </button>
-                <button type="button" onclick="clearCurrentList()" class="py-3 rounded-xl bg-rose-500 hover:bg-rose-400 text-white font-extrabold text-sm shadow-lg shadow-rose-500/20 active:scale-[0.98] transition">
+                <button type="button" onclick="clearCurrentList()" class="py-3 rounded-xl bg-[#ef4444] hover:bg-red-400 text-white font-extrabold text-sm shadow-lg shadow-red-500/20 active:scale-[0.98] transition">
                     Vider
                 </button>
             </div>
@@ -278,7 +313,7 @@
     </div>
 
     <!-- ==================== MODALE BOÎTE DE VALIDATION DE SCAN ==================== -->
-    <div id="modal-scan-confirm" class="hidden fixed inset-0 z-50 bg-[#0f172a]/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-4">
+    <div id="modal-scan-confirm" class="hidden fixed inset-0 z-50 bg-[#0b1120]/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-4">
         <div class="w-full max-w-sm bg-[#1e293b] border border-slate-600 rounded-3xl p-5 shadow-2xl flex flex-col gap-4">
             <div class="flex items-start justify-between gap-2">
                 <div>
@@ -288,8 +323,8 @@
                 <span id="scan-confirm-status-badge" class="px-2.5 py-1 rounded-full text-[11px] font-extrabold shrink-0"></span>
             </div>
 
-            <!-- Sélecteur de quantité + Note rapide -->
-            <div class="flex flex-col gap-2.5 bg-[#0f172a]/85 border border-slate-700 rounded-2xl p-3">
+            <!-- Sélecteur de quantité + Note rapide vocale -->
+            <div class="flex flex-col gap-2.5 bg-[#0f172a]/90 border border-slate-700 rounded-2xl p-3">
                 <div class="flex items-center justify-between">
                     <span class="text-xs font-bold text-slate-300">Quantité à ajouter</span>
                     <div class="flex items-center gap-1.5 bg-[#1e293b] p-1 rounded-xl border border-slate-700">
@@ -302,12 +337,19 @@
                         </button>
                     </div>
                 </div>
-                <input
-                    type="text"
-                    id="scan-confirm-note"
-                    placeholder="Note rapide (ex: noir, expo, vitrine)..."
-                    class="w-full h-11 px-3 rounded-xl bg-[#1e293b] border border-slate-700 text-xs text-amber-200 placeholder:text-slate-500 focus:outline-none focus:border-blue-400 transition"
-                >
+                <div class="flex items-center gap-2">
+                    <input
+                        type="text"
+                        id="scan-confirm-note"
+                        placeholder="Note rapide (ex: noir, expo, vitrine)..."
+                        class="flex-1 min-w-0 h-11 px-3 rounded-xl bg-[#1e293b] border border-slate-700 text-xs text-amber-200 placeholder:text-slate-400 focus:outline-none focus:border-[#3b82f6] transition"
+                    >
+                    <button type="button" id="btn-mic-scan-confirm" onclick="toggleVoiceInput('scan-confirm-note', null, this)" aria-label="Dicter la note" class="w-11 h-11 rounded-xl bg-[#1e293b] hover:bg-slate-700 border border-slate-700 text-slate-300 flex items-center justify-center shrink-0 active:scale-95 transition">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 18.75a6 6 0 006-6v-1.5m-6 7.5a6 6 0 01-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 01-3-3V4.5a3 3 0 116 0v8.25a3 3 0 01-3 3z" />
+                        </svg>
+                    </button>
+                </div>
             </div>
 
             <!-- Actions Annuler / Ajouter -->
@@ -315,7 +357,7 @@
                 <button type="button" onclick="cancelScanConfirmation()" class="py-3.5 rounded-xl bg-[#0f172a] hover:bg-slate-800 border border-slate-700 text-slate-200 font-bold text-sm active:scale-[0.98] transition">
                     Annuler
                 </button>
-                <button type="button" onclick="confirmScanAddition()" class="py-3.5 rounded-xl bg-[#10b981] hover:bg-emerald-400 text-[#0f172a] font-extrabold text-sm shadow-lg shadow-emerald-500/25 active:scale-[0.98] transition">
+                <button type="button" onclick="confirmScanAddition()" class="py-3.5 rounded-xl bg-[#10b981] hover:bg-emerald-400 text-[#0b1120] font-extrabold text-sm shadow-lg shadow-emerald-500/25 active:scale-[0.98] transition">
                     Ajouter
                 </button>
             </div>
@@ -323,7 +365,7 @@
     </div>
 
     <!-- ==================== MODALE PLEIN ÉCRAN CODE-BARRES SCANNABLE (CAROline) ==================== -->
-    <div id="modal-barcode" class="hidden fixed inset-0 z-50 bg-white text-slate-950 flex flex-col justify-between p-4 sm:p-6">
+    <div id="modal-barcode" class="hidden fixed inset-0 z-50 bg-white text-slate-950 flex flex-col justify-between p-4 sm:p-6" style="padding-top: max(16px, env(safe-area-inset-top)); padding-bottom: max(16px, env(safe-area-inset-bottom));">
         <!-- En-tête blanc sobre -->
         <div class="w-full max-w-md mx-auto flex items-center justify-between">
             <span id="barcode-modal-qty" class="px-3.5 py-1.5 rounded-full bg-slate-900 text-white font-mono font-extrabold text-xs">
@@ -343,7 +385,7 @@
             <p id="barcode-modal-fallback-note" class="hidden text-center text-xs font-semibold text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3.5 py-1.5">
                 Code partiel — format Code 128
             </p>
-            <p id="barcode-modal-error" class="hidden text-center text-xs font-bold text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3.5 py-2">
+            <p id="barcode-modal-error" class="hidden text-center text-xs font-bold text-red-700 bg-red-50 border border-red-200 rounded-xl px-3.5 py-2">
                 Librairie de code-barres indisponible (hors ligne). Voici le numéro à saisir :
             </p>
 
@@ -365,7 +407,7 @@
                 <span id="barcode-modal-counter" class="px-3 py-2 font-mono text-xs font-extrabold text-slate-700 whitespace-nowrap">
                     1 / 1
                 </span>
-                <button type="button" id="btn-barcode-next" onclick="navigateBarcodeModal(1)" class="flex-1 py-3.5 px-3 rounded-xl bg-blue-600 hover:bg-blue-500 disabled:opacity-35 disabled:pointer-events-none text-white font-extrabold text-sm flex items-center justify-center gap-1.5 shadow-md active:scale-95 transition">
+                <button type="button" id="btn-barcode-next" onclick="navigateBarcodeModal(1)" class="flex-1 py-3.5 px-3 rounded-xl bg-[#3b82f6] hover:bg-blue-500 disabled:opacity-35 disabled:pointer-events-none text-white font-extrabold text-sm flex items-center justify-center gap-1.5 shadow-md active:scale-95 transition">
                     Suivant
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
@@ -380,7 +422,7 @@
 
     <!-- ==================== LOGIQUE JAVASCRIPT ==================== -->
     <script>
-        // 1. Capteur d'erreurs global visible à l'écran (facilite le diagnostic sur iPhone)
+        // 1. Capteur d'erreurs global visible à l'écran
         function reportVisibleError(msg) {
             try {
                 const banner = document.getElementById('global-js-error');
@@ -402,8 +444,9 @@
             reportVisibleError(`Promesse rejetée : ${reason}`);
         });
 
-        // 2. État global & Stockage localStorage temporaire uniquement
-        const STORAGE_LIST_KEY = 'jeebolin_current_list';
+        // 2. État global & Stockage localStorage éphémère uniquement
+        const STORAGE_LIST_KEY = 'jeebo_current_list';
+        const LEGACY_STORAGE_LIST_KEY = 'jeebolin_current_list';
         let items = [];
         let mediaStream = null;
         let torchEnabled = false;
@@ -424,9 +467,21 @@
         let pendingScanQty = 1;
         let resumeScanTimeout = null;
 
+        // État pour la saisie vocale (Web Speech API)
+        let activeRecognition = null;
+        let activeMicButton = null;
+
         function loadState() {
             try {
-                const raw = localStorage.getItem(STORAGE_LIST_KEY);
+                let raw = localStorage.getItem(STORAGE_LIST_KEY);
+                // Migration automatique depuis l'ancienne clé Jeebolin si existante
+                if (!raw) {
+                    const legacyRaw = localStorage.getItem(LEGACY_STORAGE_LIST_KEY);
+                    if (legacyRaw) {
+                        raw = legacyRaw;
+                        localStorage.setItem(STORAGE_LIST_KEY, legacyRaw);
+                    }
+                }
                 if (raw) {
                     const parsed = JSON.parse(raw);
                     if (Array.isArray(parsed)) {
@@ -583,7 +638,6 @@
             if (errorTitle) errorTitle.textContent = title;
             if (errorDetail) errorDetail.textContent = detail;
             if (errorBox) errorBox.classList.remove('hidden');
-            reportVisibleError(`${title} — ${detail}`);
         }
 
         async function startScanner() {
@@ -648,8 +702,8 @@
                 }
 
                 wrapper.classList.remove('hidden');
-                btn.classList.remove('opacity-80', 'bg-blue-500', 'hover:bg-blue-400', 'text-white', 'shadow-blue-500/25');
-                btn.classList.add('bg-[#0f172a]', 'text-rose-400', 'border', 'border-rose-500/40');
+                btn.classList.remove('opacity-80', 'bg-[#3b82f6]', 'hover:bg-blue-400', 'text-white', 'shadow-blue-500/25');
+                btn.classList.add('bg-[#0f172a]', 'text-red-400', 'border', 'border-red-500/40');
                 btnText.textContent = 'Arrêter le scanner';
 
                 startDetectionLoop();
@@ -660,7 +714,7 @@
                 if (err.message === 'INSECURE_CONTEXT') {
                     showCameraError(
                         'Lien non sécurisé (HTTP)',
-                        'Ouvre Jeebolin via ton adresse HTTPS GitHub Pages, ou utilise la saisie manuelle ci-dessous.'
+                        'Ouvre Jeebo via ton adresse HTTPS GitHub Pages, ou utilise la saisie manuelle ci-dessous.'
                     );
                 } else if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
                     showCameraError(
@@ -776,8 +830,8 @@
             }
 
             wrapper.classList.add('hidden');
-            btn.classList.remove('opacity-80', 'bg-[#0f172a]', 'text-rose-400', 'border', 'border-rose-500/40');
-            btn.classList.add('bg-blue-500', 'hover:bg-blue-400', 'text-white', 'shadow-blue-500/25');
+            btn.classList.remove('opacity-80', 'bg-[#0f172a]', 'text-red-400', 'border', 'border-red-500/40');
+            btn.classList.add('bg-[#3b82f6]', 'hover:bg-blue-400', 'text-white', 'shadow-blue-500/25');
             btnText.textContent = 'Scanner en direct';
         }
 
@@ -793,8 +847,8 @@
                 if (torchText) torchText.textContent = torchEnabled ? 'Torche ON' : 'Torche';
                 if (torchBtn) {
                     torchBtn.classList.toggle('bg-amber-400', torchEnabled);
-                    torchBtn.classList.toggle('text-[#0f172a]', torchEnabled);
-                    torchBtn.classList.toggle('bg-[#0f172a]/85', !torchEnabled);
+                    torchBtn.classList.toggle('text-[#0b1120]', torchEnabled);
+                    torchBtn.classList.toggle('bg-[#0b1120]/85', !torchEnabled);
                     torchBtn.classList.toggle('text-amber-300', !torchEnabled);
                 }
             } catch (e) {
@@ -802,7 +856,7 @@
             }
         }
 
-        // 6. Boîte de validation à chaque scan caméra (pause la détection, garde le flux actif)
+        // 6. Boîte de validation à chaque scan caméra (détection en pause, flux actif)
         function onScanSuccess(decodedText) {
             if (isScanPausedForConfirm) return;
             const cleanCode = String(decodedText).trim();
@@ -856,11 +910,13 @@
         function cancelScanConfirmation() {
             pendingScanCode = null;
             pendingScanQty = 1;
+            stopActiveVoiceInput();
             closeModal('modal-scan-confirm');
             resumeScanningAfterDelay();
         }
 
         function confirmScanAddition() {
+            stopActiveVoiceInput();
             if (!pendingScanCode) {
                 closeModal('modal-scan-confirm');
                 resumeScanningAfterDelay();
@@ -1020,6 +1076,141 @@
             }
         }
 
+        // 7b. Partage / Copie de la liste au format texte lisible
+        function formatListForSharing() {
+            const unpicked = items.filter(i => !i.picked);
+            const picked = items.filter(i => i.picked);
+            const totalUnits = items.reduce((sum, i) => sum + i.qty, 0);
+
+            const lines = [`Liste Jeebo (${totalUnits} article${totalUnits > 1 ? 's' : ''})`];
+            unpicked.forEach(item => {
+                const notePart = item.note ? ` (${item.note})` : '';
+                lines.push(`• ${item.ean} — x${item.qty}${notePart}`);
+            });
+
+            if (picked.length > 0) {
+                lines.push('');
+                lines.push('Déjà récupérés :');
+                picked.forEach(item => {
+                    const notePart = item.note ? ` (${item.note})` : '';
+                    lines.push(`✓ ${item.ean} — x${item.qty}${notePart}`);
+                });
+            }
+
+            return lines.join('\n');
+        }
+
+        async function shareCurrentList() {
+            if (items.length === 0) {
+                showToast('Liste vide');
+                return;
+            }
+            const text = formatListForSharing();
+
+            if (navigator.share) {
+                try {
+                    await navigator.share({ title: 'Liste Jeebo', text });
+                    showToast('Liste partagée !');
+                    return;
+                } catch (err) {
+                    if (err && err.name === 'AbortError') return;
+                }
+            }
+
+            try {
+                const ta = document.createElement('textarea');
+                ta.value = text;
+                ta.style.position = 'fixed';
+                ta.style.opacity = '0';
+                document.body.appendChild(ta);
+                ta.focus();
+                ta.select();
+                document.execCommand('copy');
+                document.body.removeChild(ta);
+                showToast('Liste copiée !');
+            } catch (e) {
+                showToast('Impossible de copier la liste');
+            }
+        }
+
+        // 7c. Saisie vocale en français (Web Speech API)
+        function stopActiveVoiceInput() {
+            if (activeMicButton) {
+                activeMicButton.classList.remove('bg-[#ef4444]', 'text-white', 'border-red-400', 'animate-pulse');
+                activeMicButton.classList.add('bg-[#1e293b]', 'text-slate-300', 'border-slate-700');
+                activeMicButton = null;
+            }
+            if (activeRecognition) {
+                try {
+                    activeRecognition.stop();
+                } catch (e) {}
+                activeRecognition = null;
+            }
+        }
+
+        function toggleVoiceInput(inputId, itemId, btnEl) {
+            const SpeechRecognitionClass = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SpeechRecognitionClass) {
+                showToast('Dictée vocale non supportée sur ce navigateur');
+                return;
+            }
+
+            if (activeMicButton === btnEl && activeRecognition) {
+                stopActiveVoiceInput();
+                return;
+            }
+
+            stopActiveVoiceInput();
+
+            try {
+                const recognition = new SpeechRecognitionClass();
+                recognition.lang = 'fr-FR';
+                recognition.interimResults = false;
+                recognition.maxAlternatives = 1;
+
+                activeRecognition = recognition;
+                activeMicButton = btnEl;
+
+                btnEl.classList.remove('bg-[#1e293b]', 'bg-[#0f172a]', 'text-slate-300', 'border-slate-700');
+                btnEl.classList.add('bg-[#ef4444]', 'text-white', 'border-red-400', 'animate-pulse');
+
+                recognition.onresult = (event) => {
+                    const transcript = event.results && event.results[0] && event.results[0][0]
+                        ? event.results[0][0].transcript.trim()
+                        : '';
+                    if (!transcript) return;
+
+                    const inputEl = document.getElementById(inputId);
+                    if (inputEl) {
+                        inputEl.value = inputEl.value.trim()
+                            ? `${inputEl.value.trim()} ${transcript}`
+                            : transcript;
+                        if (itemId) {
+                            updateItemNote(itemId, inputEl.value);
+                        }
+                        showToast(`Note ajoutée : « ${transcript} »`);
+                    }
+                };
+
+                recognition.onerror = (event) => {
+                    if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+                        showToast('Accès micro refusé');
+                    } else if (event.error !== 'no-speech' && event.error !== 'aborted') {
+                        showToast('Erreur de dictée vocale');
+                    }
+                };
+
+                recognition.onend = () => {
+                    stopActiveVoiceInput();
+                };
+
+                recognition.start();
+            } catch (err) {
+                stopActiveVoiceInput();
+                showToast('Impossible de démarrer le micro');
+            }
+        }
+
         // 8. Rendu visuel haute lisibilité
         function formatEanHighlighted(ean) {
             const safeEan = escapeHtml(ean);
@@ -1039,10 +1230,10 @@
             const listTitle = document.getElementById('list-section-title');
             const uncheckAllBtn = document.getElementById('btn-uncheck-all');
             const progressBadge = document.getElementById('progress-badge-text');
-            const progressWrapper = document.getElementById('header-progress-wrapper');
             const progressBar = document.getElementById('header-progress-bar');
             const completionBanner = document.getElementById('completion-banner');
             const headerClearBtn = document.getElementById('btn-header-clear');
+            const headerShareBtn = document.getElementById('btn-header-share');
 
             const unpickedItems = items.filter(i => !i.picked);
             const pickedItems = items.filter(i => i.picked);
@@ -1050,13 +1241,14 @@
             const pickedUnits = pickedItems.reduce((sum, i) => sum + i.qty, 0);
             const remainingUnits = unpickedItems.reduce((sum, i) => sum + i.qty, 0);
 
-            progressBadge.textContent = `${pickedUnits} / ${totalUnits}`;
+            progressBadge.textContent = `${pickedUnits} / ${totalUnits} récupérés`;
             headerClearBtn.disabled = items.length === 0;
+            if (headerShareBtn) headerShareBtn.disabled = items.length === 0;
 
             if (items.length === 0) {
                 container.innerHTML = '';
                 emptyState.classList.remove('hidden');
-                progressWrapper.classList.add('hidden');
+                progressBar.style.width = '0%';
                 completionBanner.classList.add('hidden');
                 uncheckAllBtn.classList.add('hidden');
                 listTitle.textContent = 'Liste (0)';
@@ -1064,7 +1256,6 @@
             }
 
             emptyState.classList.add('hidden');
-            progressWrapper.classList.remove('hidden');
 
             const percent = totalUnits > 0 ? Math.round((pickedUnits / totalUnits) * 100) : 0;
             progressBar.style.width = `${percent}%`;
@@ -1085,7 +1276,7 @@
                 html += `
                     <div class="flex items-center gap-3 my-1">
                         <div class="h-px flex-1 bg-slate-700/80"></div>
-                        <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-400">
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-[#10b981]">
                             Déjà récupérés (${pickedItems.length})
                         </span>
                         <div class="h-px flex-1 bg-slate-700/80"></div>
@@ -1099,12 +1290,15 @@
 
         function renderUnifiedCard(item, shouldFlash) {
             const flashClass = shouldFlash ? 'animate-flash-blue' : '';
+            const qtyBadgeClass = item.qty >= 2
+                ? 'w-8 text-center font-mono font-extrabold text-base text-amber-300 bg-amber-500/15 border border-amber-400/40 rounded-lg py-0.5'
+                : 'w-8 text-center font-mono font-extrabold text-base text-white';
 
             if (item.picked) {
                 return `
                     <div class="bg-[#1e293b]/45 border border-emerald-500/25 rounded-2xl p-3 flex items-center justify-between gap-2.5 opacity-65 transition">
                         <button type="button" onclick="togglePicked('${item.id}')" aria-label="Décocher cet article" class="flex items-center gap-3 min-w-0 flex-1 text-left py-1 active:scale-[0.98] transition">
-                            <div class="w-9 h-9 rounded-xl bg-[#10b981] text-[#0f172a] flex items-center justify-center shrink-0 shadow-sm shadow-emerald-500/20">
+                            <div class="w-9 h-9 rounded-xl bg-[#10b981] text-[#0b1120] flex items-center justify-center shrink-0 shadow-sm shadow-emerald-500/20">
                                 <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
                                 </svg>
@@ -1130,7 +1324,7 @@
                             <span class="px-2.5 py-1 rounded-lg bg-[#0f172a]/90 text-slate-300 font-mono font-bold text-sm">
                                 ×${item.qty}
                             </span>
-                            <button type="button" onclick="deleteItem('${item.id}')" aria-label="Supprimer" class="w-9 h-9 rounded-xl text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 flex items-center justify-center transition">
+                            <button type="button" onclick="deleteItem('${item.id}')" aria-label="Supprimer" class="w-9 h-9 rounded-xl text-slate-500 hover:text-red-400 hover:bg-red-500/10 flex items-center justify-center transition">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
                                 </svg>
@@ -1144,7 +1338,7 @@
                 <div class="bg-[#1e293b] border border-slate-700/80 rounded-2xl p-3.5 shadow-lg transition ${flashClass}">
                     <div class="flex items-center justify-between gap-2">
                         <button type="button" onclick="togglePicked('${item.id}')" aria-label="Marquer comme récupéré" class="flex items-center gap-3 min-w-0 flex-1 text-left py-0.5 group active:scale-[0.98] transition">
-                            <div class="w-10 h-10 rounded-xl border-2 border-slate-500 group-hover:border-emerald-400 bg-[#0f172a] flex items-center justify-center shrink-0 transition">
+                            <div class="w-10 h-10 rounded-xl border-2 border-slate-500 group-hover:border-[#10b981] bg-[#0f172a] flex items-center justify-center shrink-0 transition">
                                 <svg class="w-5 h-5 text-slate-600 group-hover:text-emerald-400/70 transition" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
                                 </svg>
@@ -1161,7 +1355,7 @@
                                 </svg>
                                 Code
                             </button>
-                            <button type="button" onclick="deleteItem('${item.id}')" aria-label="Supprimer" class="w-9 h-9 rounded-xl text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 flex items-center justify-center shrink-0 transition">
+                            <button type="button" onclick="deleteItem('${item.id}')" aria-label="Supprimer" class="w-9 h-9 rounded-xl text-slate-400 hover:text-red-400 hover:bg-red-500/10 flex items-center justify-center shrink-0 transition">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
                                 </svg>
@@ -1170,19 +1364,27 @@
                     </div>
 
                     <div class="mt-3 flex items-center gap-2">
-                        <input
-                            type="text"
-                            value="${escapeHtml(item.note || '')}"
-                            onchange="updateItemNote('${item.id}', this.value)"
-                            placeholder="Note rapide (ex: noir, expo, vitrine)..."
-                            class="flex-1 min-w-0 h-10 px-3 rounded-xl bg-[#0f172a] border border-slate-700 text-xs text-amber-200 placeholder:text-slate-500 focus:outline-none focus:border-blue-400 transition"
-                        >
+                        <div class="flex-1 min-w-0 flex items-center gap-1.5">
+                            <input
+                                type="text"
+                                id="note-input-${item.id}"
+                                value="${escapeHtml(item.note || '')}"
+                                onchange="updateItemNote('${item.id}', this.value)"
+                                placeholder="Note rapide (ex: noir, expo, vitrine)..."
+                                class="flex-1 min-w-0 h-10 px-3 rounded-xl bg-[#0f172a] border border-slate-700 text-xs text-amber-200 placeholder:text-slate-400 focus:outline-none focus:border-[#3b82f6] transition"
+                            >
+                            <button type="button" onclick="toggleVoiceInput('note-input-${item.id}', '${item.id}', this)" aria-label="Dicter la note" class="w-10 h-10 rounded-xl bg-[#0f172a] hover:bg-slate-800 border border-slate-700 text-slate-300 flex items-center justify-center shrink-0 active:scale-95 transition">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 18.75a6 6 0 006-6v-1.5m-6 7.5a6 6 0 01-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 01-3-3V4.5a3 3 0 116 0v8.25a3 3 0 01-3 3z" />
+                                </svg>
+                            </button>
+                        </div>
 
                         <div class="flex items-center gap-1 bg-[#0f172a] p-1 rounded-xl border border-slate-700 shrink-0">
                             <button type="button" onclick="updateQuantity('${item.id}', -1)" aria-label="Diminuer" class="w-8 h-8 rounded-lg bg-[#1e293b] hover:bg-slate-700 text-slate-200 font-bold text-base flex items-center justify-center active:scale-90 transition">
                                 −
                             </button>
-                            <span class="w-8 text-center font-mono font-extrabold text-base text-white">
+                            <span class="${qtyBadgeClass}">
                                 ${item.qty}
                             </span>
                             <button type="button" onclick="updateQuantity('${item.id}', 1)" aria-label="Augmenter" class="w-8 h-8 rounded-lg bg-blue-500/20 hover:bg-blue-500/30 border border-blue-400/40 text-blue-300 font-bold text-base flex items-center justify-center active:scale-90 transition">
